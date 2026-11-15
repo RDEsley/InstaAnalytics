@@ -4,27 +4,27 @@ import { ApiResponse } from '@/lib/types';
 import { apiRequestSchema, sanitizeUsername } from '@/lib/validation';
 import { rateLimit } from '@/lib/rateLimit';
 import { storeAnalysisResults } from '@/lib/supabase';
+import { supabase } from '@/lib/auth';
 import { startApifyRun, waitForApifyRun, processApifyData } from '@/lib/apify';
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+// A API só atende o próprio site: navegadores sempre enviam Origin em POST,
+// então uma origem diferente do host indica chamada de outro domínio.
+const isSameOrigin = (req: NextApiRequest): boolean => {
+  const origin = req.headers.origin;
+  if (!origin) return true;
+  try {
+    return new URL(origin).host === req.headers.host;
+  } catch {
+    return false;
+  }
 };
 
 export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse<ApiResponse>
 ) {
-  Object.entries(corsHeaders).forEach(([key, value]) => {
-    res.setHeader(key, value);
-  });
-  
-  if (req.method === 'OPTIONS') {
-    return res.status(200).end();
-  }
-  
   if (req.method !== 'POST') {
+    res.setHeader('Allow', 'POST');
     return res.status(405).json({
       success: false,
       error: 'Método não permitido',
@@ -32,8 +32,33 @@ export default async function handler(
     });
   }
   
+  if (!isSameOrigin(req)) {
+    return res.status(403).json({
+      success: false,
+      error: 'Origem não permitida',
+      message: 'Esta API só pode ser usada pelo próprio InstaAnalytics.',
+    });
+  }
+
   try {
-    if (rateLimit(req, res)) {
+    // Com token: precisa ser uma sessão válida do Supabase. Sem token: modo visitante.
+    const authHeader = req.headers.authorization;
+    const token = authHeader?.startsWith('Bearer ') ? authHeader.slice('Bearer '.length) : undefined;
+    let userId: string | null = null;
+
+    if (token) {
+      const { data, error } = await supabase.auth.getUser(token);
+      if (error || !data.user) {
+        return res.status(401).json({
+          success: false,
+          error: 'Sessão inválida',
+          message: 'Sua sessão expirou. Entre novamente para continuar.',
+        });
+      }
+      userId = data.user.id;
+    }
+
+    if (rateLimit(req, res, userId ? 'user' : 'guest', userId ?? undefined)) {
       return;
     }
     
@@ -52,9 +77,10 @@ export default async function handler(
     const apifyData = await waitForApifyRun(run.id);
     const analysisResult = processApifyData(apifyData);
     
-    const authHeader = req.headers.authorization;
-    const token = authHeader?.startsWith('Bearer ') ? authHeader.slice('Bearer '.length) : undefined;
-    await storeAnalysisResults(analysisResult, token);
+    // Visitantes não gravam nada no banco; o histórico deles fica no navegador.
+    if (userId) {
+      await storeAnalysisResults(analysisResult, token);
+    }
     
     return res.status(200).json({
       success: true,
@@ -66,7 +92,7 @@ export default async function handler(
     
     let errorMessage = 'Ocorreu um erro inesperado durante a análise.';
     let statusCode = 500;
-    const errorMsg = error.message.toLowerCase();
+    const errorMsg = String(error?.message ?? '').toLowerCase();
 
     if (errorMsg.includes('perfil não encontrado')) {
       errorMessage = 'Perfil não encontrado ou é privado. Por favor, verifique o nome de usuário.';
