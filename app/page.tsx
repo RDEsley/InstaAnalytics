@@ -16,9 +16,10 @@ import { Button } from '@/components/ui/button';
 import { AnalysisResult, SearchHistoryFilters, SearchHistoryEntry } from '@/lib/types';
 import { getSearchHistory, clearSearchHistory, storeFailedSearch } from '@/lib/supabase';
 import { useAuth } from '@/hooks/useAuth';
+import { addGuestHistoryEntry, clearGuestHistory, getGuestHistory } from '@/lib/guest';
 
 export default function Home() {
-  const { user, session } = useAuth();
+  const { user, session, isGuest } = useAuth();
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [startTime, setStartTime] = useState(0);
   const [analysisResult, setAnalysisResult] = useState<AnalysisResult | null>(null);
@@ -41,6 +42,7 @@ export default function Home() {
   const handleAnalysisComplete = (data: AnalysisResult) => {
     setIsAnalyzing(false);
     setAnalysisResult(data);
+    if (isGuest) addGuestHistoryEntry(data);
     loadSearchHistory(historyFilters);
   };
 
@@ -50,7 +52,7 @@ export default function Home() {
     setAnalysisResult(null);
     
     // Store failed search in history if username is provided
-    if (username) {
+    if (username && !isGuest) {
       await storeFailedSearch(username, errorMessage);
       loadSearchHistory(historyFilters);
     }
@@ -69,7 +71,8 @@ export default function Home() {
   };
 
   const handleClearHistory = async () => {
-    const success = await clearSearchHistory();
+    if (isGuest) clearGuestHistory();
+    const success = isGuest || (await clearSearchHistory());
     if (success) {
       setSearchHistory([]);
       setTotalHistoryPages(1);
@@ -78,7 +81,7 @@ export default function Home() {
 
   const loadSearchHistory = async (filters: SearchHistoryFilters) => {
     try {
-      const { entries, total } = await getSearchHistory(filters);
+      const { entries, total } = isGuest ? getGuestHistory(filters) : await getSearchHistory(filters);
       setSearchHistory(entries);
       setTotalHistoryPages(Math.ceil(total / filters.limit));
     } catch (error) {
@@ -93,17 +96,19 @@ export default function Home() {
 
   // Load initial search history
   useEffect(() => {
-    if (user) {
+    if (user || isGuest) {
       loadSearchHistory(historyFilters);
     }
-  }, [user]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, isGuest]);
 
   const getUserDisplayName = () => {
+    if (isGuest) return 'Visitante';
     return user?.user_metadata?.full_name?.split(' ')[0] || 'Usuário';
   };
 
   return (
-    <AuthGuard requireAuth={true}>
+    <AuthGuard requireAuth={true} allowGuest>
       <div className="min-h-screen relative dashboard-background">
         {/* Background Overlay */}
         <div className="absolute inset-0 bg-gradient-to-br from-slate-200/50 via-slate-300/50 to-slate-400/50"></div>
@@ -142,6 +147,16 @@ export default function Home() {
                           <strong>Projeto em fase de testes.</strong> O perfil precisa ser <strong>público</strong> (não privado) para a análise funcionar. Este protótipo utiliza a versão gratuita do Apify, com tokens limitados e poucos usos por mês. A análise pode não funcionar quando os créditos estiverem esgotados.
                         </AlertDescription>
                       </Alert>
+
+                      {isGuest && (
+                        <Alert className="border-teal-200 bg-teal-50 text-teal-900 [&>svg]:text-teal-600">
+                          <Info className="h-4 w-4" />
+                          <AlertDescription>
+                            <strong>Você está no modo visitante.</strong> As análises ficam salvas apenas neste navegador e há um limite menor de pesquisas por hora.{' '}
+                            <a href="/register" className="font-semibold underline underline-offset-2">Crie uma conta</a> para guardar seu histórico.
+                          </AlertDescription>
+                        </Alert>
+                      )}
 
                       {/* Search Form */}
                       <InstagramForm 
@@ -274,9 +289,9 @@ export default function Home() {
                     </div>
                     <Button 
                       className="w-full bg-blue-600 hover:bg-blue-700"
-                      onClick={() => window.location.href = '/upgrade'}
+                      onClick={() => window.location.href = isGuest ? '/register' : '/upgrade'}
                     >
-                      Upgrade para Premium
+                      {isGuest ? 'Criar conta gratuita' : 'Upgrade para Premium'}
                     </Button>
                   </CardContent>
                 </Card>

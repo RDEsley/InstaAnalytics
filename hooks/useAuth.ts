@@ -4,19 +4,24 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase, AuthUser } from '@/lib/auth';
 import { Session } from '@supabase/supabase-js';
+import { GUEST_CHANGE_EVENT, exitGuestMode, isGuestMode } from '@/lib/guest';
 
 export const useAuth = () => {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [session, setSession] = useState<Session | null>(null);
+  const [isGuest, setIsGuest] = useState(false);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
 
   useEffect(() => {
+    const syncGuest = () => setIsGuest(isGuestMode());
+
     // Get initial session
     const getInitialSession = async () => {
       const { data: { session } } = await supabase.auth.getSession();
       setSession(session);
       setUser(session?.user as AuthUser || null);
+      syncGuest();
       setLoading(false);
     };
 
@@ -30,6 +35,8 @@ export const useAuth = () => {
         setLoading(false);
 
         if (event === 'SIGNED_IN') {
+          // Uma conta real substitui o modo visitante.
+          if (isGuestMode()) exitGuestMode();
           router.push('/');
         } else if (event === 'SIGNED_OUT') {
           router.push('/login');
@@ -37,12 +44,20 @@ export const useAuth = () => {
       }
     );
 
-    return () => subscription.unsubscribe();
+    window.addEventListener(GUEST_CHANGE_EVENT, syncGuest);
+    window.addEventListener('storage', syncGuest);
+
+    return () => {
+      subscription.unsubscribe();
+      window.removeEventListener(GUEST_CHANGE_EVENT, syncGuest);
+      window.removeEventListener('storage', syncGuest);
+    };
   }, [router]);
 
   return {
     user,
     session,
+    isGuest: !user && isGuest,
     loading,
   };
 };

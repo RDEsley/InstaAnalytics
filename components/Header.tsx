@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { LogOut, User, Settings, Crown } from 'lucide-react';
+import { LogOut, User, Settings, Crown, UserRound } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -15,9 +15,10 @@ import {
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { useAuth } from '@/hooks/useAuth';
 import { signOut } from '@/lib/auth';
+import { exitGuestMode } from '@/lib/guest';
 
 export default function Header() {
-  const { user } = useAuth();
+  const { user, isGuest } = useAuth();
   const router = useRouter();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
@@ -31,6 +32,11 @@ export default function Header() {
     } finally {
       setIsLoggingOut(false);
     }
+  };
+
+  const handleExitGuest = () => {
+    exitGuestMode();
+    router.push('/login');
   };
 
   const getUserInitials = () => {
@@ -116,6 +122,20 @@ export default function Header() {
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
+            </div>
+          ) : isGuest ? (
+            <div className="flex items-center gap-2">
+              <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-amber-100 px-3 py-1 text-xs font-medium text-amber-800">
+                <UserRound className="h-3.5 w-3.5" />
+                Visitante
+              </span>
+              <Button size="sm" onClick={() => router.push('/register')}>
+                Criar conta
+              </Button>
+              <Button variant="ghost" size="sm" onClick={handleExitGuest}>
+                <LogOut className="mr-1 h-4 w-4" />
+                Sair
+              </Button>
             </div>
           ) : (
             <div className="flex items-center space-x-2">

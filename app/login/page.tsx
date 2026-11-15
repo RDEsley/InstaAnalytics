@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { motion } from 'framer-motion';
-import { Eye, EyeOff, Loader2, LogIn, Lock } from 'lucide-react';
+import { Eye, EyeOff, Loader2, LogIn, Lock, UserRound } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -16,6 +16,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Checkbox } from '@/components/ui/checkbox';
 import { loginSchema, LoginFormData } from '@/lib/validationAuth';
 import { signIn } from '@/lib/auth';
+import { enterGuestMode } from '@/lib/guest';
 import AuthGuard from '@/components/AuthGuard';
 
 export default function LoginPage() {
@@ -65,6 +66,11 @@ export default function LoginPage() {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleGuestAccess = () => {
+    enterGuestMode();
+    router.push('/');
   };
 
   return (
@@ -255,6 +261,27 @@ export default function LoginPage() {
                         </Button>
                       </form>
                     </Form>
+
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-3 text-xs uppercase tracking-wide text-gray-400">
+                        <span className="h-px flex-1 bg-gray-200" />
+                        ou
+                        <span className="h-px flex-1 bg-gray-200" />
+                      </div>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="w-full h-12 border-teal-500 text-teal-700 hover:bg-teal-50 font-semibold"
+                        onClick={handleGuestAccess}
+                        disabled={isLoading}
+                      >
+                        <UserRound className="mr-2 h-5 w-5" />
+                        Entrar como visitante
+                      </Button>
+                      <p className="text-xs text-center text-gray-500">
+                        Sem cadastro. O histórico fica só neste navegador e o número de análises é limitado.
+                      </p>
+                    </div>
 
                     <div className="text-center pt-4 border-t border-gray-200">
                       <p className="text-sm text-gray-600">

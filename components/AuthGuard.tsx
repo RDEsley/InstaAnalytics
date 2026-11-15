@@ -8,21 +8,24 @@ import { Loader2 } from 'lucide-react';
 interface AuthGuardProps {
   children: React.ReactNode;
   requireAuth?: boolean;
+  /** Permite o modo visitante em páginas protegidas. */
+  allowGuest?: boolean;
 }
 
-export default function AuthGuard({ children, requireAuth = true }: AuthGuardProps) {
-  const { user, loading } = useAuth();
+export default function AuthGuard({ children, requireAuth = true, allowGuest = false }: AuthGuardProps) {
+  const { user, isGuest, loading } = useAuth();
   const router = useRouter();
+  const hasAccess = Boolean(user) || (allowGuest && isGuest);
 
   useEffect(() => {
     if (!loading) {
-      if (requireAuth && !user) {
-        router.push('/login');
+      if (requireAuth && !hasAccess) {
+        router.push(isGuest ? '/register' : '/login');
       } else if (!requireAuth && user) {
         router.push('/');
       }
     }
-  }, [user, loading, requireAuth, router]);
+  }, [user, isGuest, hasAccess, loading, requireAuth, router]);
 
   if (loading) {
     return (
@@ -35,7 +38,7 @@ export default function AuthGuard({ children, requireAuth = true }: AuthGuardPro
     );
   }
 
-  if (requireAuth && !user) {
+  if (requireAuth && !hasAccess) {
     return null;
   }
 
