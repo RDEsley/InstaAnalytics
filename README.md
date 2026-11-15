@@ -35,7 +35,8 @@ O **InstaAnalytics** é uma plataforma robusta desenvolvida para fornecer análi
 | 🕘 **Histórico funcional** | Salva buscas por usuário no Supabase (`search_history`) e permite limpar/filtrar |
 | 💾 **Persistência/Cache** | Armazena `profiles`, `posts` e `engagement_metrics` no Supabase |
 | 📊 **Visualização de Dados** | Gráficos interativos com Recharts |
-| 🔐 **Segurança** | Autenticação via Supabase + RLS no histórico (cada usuário vê apenas o seu) |
+| 👤 **Modo visitante** | Botão "Entrar como visitante" no login: usa o painel sem cadastro, com histórico só no navegador e limite de 3 análises por hora |
+| 🔐 **Segurança** | Autenticação via Supabase + RLS no histórico, API restrita ao próprio site com sessão verificada e limite por usuário/visitante |
 | 🧪 **Testes** | Jest (unitários) e Cypress (e2e) |
 
 ---
@@ -47,7 +48,7 @@ O **InstaAnalytics** é uma plataforma robusta desenvolvida para fornecer análi
 | Tecnologia | Descrição |
 |---|---|
 | ⚛️ React | Biblioteca para interface |
-| ▲ Next.js 13 | Framework full-stack |
+| ▲ Next.js 15 | Framework full-stack |
 | 📘 TypeScript | Tipagem estática |
 | 🟢 Supabase | BaaS (PostgreSQL, Auth, API REST) |
 | 🎨 Tailwind CSS | Estilização e design responsivo |
@@ -122,7 +123,7 @@ Acesse: **http://localhost:3000**
 
 ```
 InstaAnalytics/
-├── app/                # App Router (Next.js 13+)
+├── app/                # App Router (Next.js 15)
 ├── components/         # Componentes React
 ├── hooks/              # Custom hooks
 ├── lib/                # Utilitários e configurações
@@ -151,7 +152,7 @@ InstaAnalytics/
 
 Durante o desenvolvimento deste projeto, foram praticados e aprofundados:
 
-- ▲ Arquitetura e **App Router** do Next.js 13
+- ▲ Arquitetura e **App Router** do Next.js
 - 📊 Criação de **dashboards** e visualização de dados com Recharts
 - 🟢 Integração com **Supabase** (auth, banco, API)
 - 🎨 Componentes com **Radix UI** e **Tailwind CSS**
