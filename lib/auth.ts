@@ -29,7 +29,7 @@ export const auth = betterAuth({
     autoSignIn: false,
     password: {
       hash: hashPassword,
-      // Contas importadas do Supabase guardam a senha em bcrypt ($2a$/$2b$).
+      // Contas migradas do antigo banco guardam a senha em bcrypt ($2a$/$2b$).
       // Elas continuam funcionando; contas novas usam o scrypt padrão.
       verify: async ({ hash, password }) =>
         /^\$2[aby]\$/.test(hash) ? bcrypt.compare(password, hash) : verifyPassword({ hash, password }),

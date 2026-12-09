@@ -117,21 +117,8 @@ Acesse: **http://localhost:3000**
 O plano Free do Neon não pausa nem apaga o projeto por inatividade: o banco só "dorme" após
 5 minutos sem uso e acorda sozinho na próxima consulta. Não é preciso nenhum *keep-alive*.
 
-### Migrando os dados do Supabase
-
-O script `scripts/migrate-from-supabase.mjs` copia usuários (com as senhas atuais), perfis,
-posts, métricas e histórico do Supabase para o Neon. Ele só lê do Supabase e pode ser rodado
-mais de uma vez sem duplicar nada.
-
-```bash
-SUPABASE_DB_URL="postgresql://postgres.xxxx:SENHA@aws-0-sa-east-1.pooler.supabase.com:5432/postgres" \
-DATABASE_URL="postgresql://...neon.tech/neondb?sslmode=require" \
-npm run db:migrate-from-supabase
-```
-
-`SUPABASE_DB_URL` fica em Supabase → **Project Settings → Database → Connection string**
-(use a senha do banco). Os usuários continuam entrando com a mesma senha: o login aceita os
-hashes bcrypt do Supabase, e contas novas usam o scrypt padrão do Better Auth.
+Os usuários antigos foram migrados do Supabase com a senha em bcrypt, e o login continua
+aceitando esse formato. Contas novas usam o scrypt padrão do Better Auth.
 
 ---
 
@@ -146,7 +133,7 @@ InstaAnalytics/
 ├── pages/              # Páginas (se houver)
 ├── cypress/e2e/        # Testes E2E
 ├── db/schema.sql       # Schema do banco (Better Auth + app)
-├── scripts/            # db:setup e migração do Supabase
+├── scripts/            # db:setup
 ├── next.config.js
 ├── tailwind.config.ts
 ├── package.json

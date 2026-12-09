@@ -1,6 +1,6 @@
 import { AnalysisResult, SearchHistoryEntry, SearchHistoryFilters } from './types';
 
-// Modo visitante: acesso sem conta. Nada é gravado no Supabase; o histórico
+// Modo visitante: acesso sem conta. Nada é gravado no banco; o histórico
 // fica só neste navegador e o servidor aplica um limite de análises mais baixo.
 
 const GUEST_FLAG_KEY = 'ia_guest_mode';
