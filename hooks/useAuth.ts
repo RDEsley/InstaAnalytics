@@ -6,7 +6,9 @@ import { GUEST_CHANGE_EVENT, exitGuestMode, isGuestMode } from '@/lib/guest';
 
 export const useAuth = () => {
   const { data, isPending } = authClient.useSession();
-  const [isGuest, setIsGuest] = useState(false);
+  // null = o localStorage ainda não foi lido. Sem isso, o AuthGuard decide antes
+  // de saber que é visitante e manda de volta para o /login.
+  const [isGuest, setIsGuest] = useState<boolean | null>(null);
   const user = (data?.user as AuthUser | undefined) ?? null;
 
   useEffect(() => {
@@ -29,7 +31,7 @@ export const useAuth = () => {
   return {
     user,
     session: data?.session ?? null,
-    isGuest: !user && isGuest,
-    loading: isPending,
+    isGuest: !user && isGuest === true,
+    loading: isPending || isGuest === null,
   };
 };

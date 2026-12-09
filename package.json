@@ -9,8 +9,7 @@
     "lint": "next lint",
     "test": "jest",
     "test:e2e": "cypress open",
-    "db:setup": "node --env-file-if-exists=.env.local scripts/db-setup.mjs",
-    "db:migrate-from-supabase": "node --env-file-if-exists=.env.local scripts/migrate-from-supabase.mjs"
+    "db:setup": "node --env-file-if-exists=.env.local scripts/db-setup.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.0",

@@ -14,8 +14,7 @@
 
   Segurança: o banco só é acessado pelo servidor (API routes do Next.js) com a
   DATABASE_URL, que nunca vai para o navegador. O isolamento do histórico por
-  usuário é feito nas consultas (WHERE user_id = <usuário da sessão>), no lugar
-  das policies de RLS que o Supabase exigia por expor o banco ao navegador.
+  usuário é feito nas consultas (WHERE user_id = <usuário da sessão>).
 */
 
 -- ---------------------------------------------------------------------------
