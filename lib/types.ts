@@ -1,5 +1,3 @@
-import { Database } from './database.types';
-
 export interface InstagramProfile {
   username: string;
   fullName?: string;

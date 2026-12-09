@@ -3,8 +3,8 @@ import { NextApiRequest, NextApiResponse } from 'next';
 import { ApiResponse } from '@/lib/types';
 import { apiRequestSchema, sanitizeUsername } from '@/lib/validation';
 import { rateLimit } from '@/lib/rateLimit';
-import { storeAnalysisResults } from '@/lib/supabase';
-import { supabase } from '@/lib/auth';
+import { storeAnalysisResults } from '@/lib/repository';
+import { getSessionUserId } from '@/lib/session';
 import { startApifyRun, waitForApifyRun, processApifyData } from '@/lib/apify';
 
 // A API só atende o próprio site: navegadores sempre enviam Origin em POST,
@@ -41,22 +41,8 @@ export default async function handler(
   }
 
   try {
-    // Com token: precisa ser uma sessão válida do Supabase. Sem token: modo visitante.
-    const authHeader = req.headers.authorization;
-    const token = authHeader?.startsWith('Bearer ') ? authHeader.slice('Bearer '.length) : undefined;
-    let userId: string | null = null;
-
-    if (token) {
-      const { data, error } = await supabase.auth.getUser(token);
-      if (error || !data.user) {
-        return res.status(401).json({
-          success: false,
-          error: 'Sessão inválida',
-          message: 'Sua sessão expirou. Entre novamente para continuar.',
-        });
-      }
-      userId = data.user.id;
-    }
+    // Com cookie de sessão válido: usuário logado. Sem sessão: modo visitante.
+    const userId = await getSessionUserId(req);
 
     if (rateLimit(req, res, userId ? 'user' : 'guest', userId ?? undefined)) {
       return;
@@ -79,7 +65,7 @@ export default async function handler(
     
     // Visitantes não gravam nada no banco; o histórico deles fica no navegador.
     if (userId) {
-      await storeAnalysisResults(analysisResult, token);
+      await storeAnalysisResults(analysisResult, userId);
     }
     
     return res.status(200).json({

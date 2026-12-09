@@ -14,7 +14,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { registerSchema, RegisterFormData } from '@/lib/validationAuth';
-import { signUp, signOut } from '@/lib/auth';
+import { signUp, signOut } from '@/lib/auth-client';
 import AuthGuard from '@/components/AuthGuard';
 
 export default function RegisterPage() {
@@ -48,21 +48,19 @@ export default function RegisterPage() {
 
       if (authError) {
         const msg = authError.message.toLowerCase();
-        if (msg.includes('user already registered')) {
+        if (authError.code?.startsWith('USER_ALREADY_EXISTS') || msg.includes('already exists')) {
           setError('Este email já está cadastrado');
-        } else if (msg.includes('password should be at least')) {
+        } else if (authError.code === 'PASSWORD_TOO_SHORT') {
           setError('A senha deve ter pelo menos 6 caracteres');
-        } else if (msg.includes('email rate limit') || msg.includes('rate limit exceeded')) {
-          setError(
-            'Limite de envio de emails atingido. Aguarde 1 hora ou configure SMTP personalizado no Supabase. Tente novamente mais tarde.'
-          );
+        } else if (msg.includes('too many requests') || msg.includes('rate limit')) {
+          setError('Muitas tentativas. Aguarde um momento e tente novamente.');
         } else {
           setError(authError.message);
         }
         return;
       }
 
-      if (authData.user) {
+      if (authData?.user) {
         await signOut();
         setSuccess(true);
         setTimeout(() => {

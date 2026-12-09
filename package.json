@@ -8,7 +8,9 @@
     "start": "next start",
     "lint": "next lint",
     "test": "jest",
-    "test:e2e": "cypress open"
+    "test:e2e": "cypress open",
+    "db:setup": "node --env-file-if-exists=.env.local scripts/db-setup.mjs",
+    "db:migrate-from-supabase": "node --env-file-if-exists=.env.local scripts/migrate-from-supabase.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.0",
@@ -40,12 +42,13 @@
     "@radix-ui/react-toggle": "^1.1.0",
     "@radix-ui/react-toggle-group": "^1.1.0",
     "@radix-ui/react-tooltip": "^1.1.2",
-    "@supabase/supabase-js": "^2.39.3",
     "@types/node": "22.15.30",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "apify-client": "^2.9.3",
     "autoprefixer": "10.4.15",
+    "bcryptjs": "^3.0.3",
+    "better-auth": "^1.7.30",
     "bufferutil": "^4.0.9",
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.1.1",
@@ -61,6 +64,7 @@
     "lucide-react": "^0.446.0",
     "next": "15.5.28",
     "next-themes": "^0.4.6",
+    "pg": "^8.23.1",
     "postcss": "8.4.30",
     "react": "19.2.9",
     "react-dom": "19.2.9",
@@ -77,13 +81,14 @@
     "zod": "^3.23.8"
   },
   "devDependencies": {
+    "@testing-library/dom": "^10.4.0",
     "@testing-library/jest-dom": "^6.2.0",
     "@testing-library/react": "^16.3.0",
     "@types/jest": "^29.5.11",
+    "@types/pg": "^8.23.1",
     "cypress": "^13.6.2",
     "jest": "^29.7.0",
     "jest-environment-jsdom": "^29.7.0",
-    "ts-jest": "^29.1.0",
-    "@testing-library/dom": "^10.4.0"
+    "ts-jest": "^29.1.0"
   }
 }

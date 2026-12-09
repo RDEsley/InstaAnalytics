@@ -15,7 +15,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Checkbox } from '@/components/ui/checkbox';
 import { loginSchema, LoginFormData } from '@/lib/validationAuth';
-import { signIn } from '@/lib/auth';
+import { signIn } from '@/lib/auth-client';
 import { enterGuestMode } from '@/lib/guest';
 import AuthGuard from '@/components/AuthGuard';
 
@@ -43,21 +43,19 @@ export default function LoginPage() {
 
       if (authError) {
         const msg = authError.message.toLowerCase();
-        if (msg.includes('invalid login credentials')) {
+        if (authError.code === 'INVALID_EMAIL_OR_PASSWORD' || msg.includes('invalid email or password')) {
           setError('Email ou senha incorretos');
-        } else if (msg.includes('email not confirmed')) {
+        } else if (authError.code === 'EMAIL_NOT_VERIFIED') {
           setError('Por favor, confirme seu email antes de fazer login');
-        } else if (msg.includes('email rate limit') || msg.includes('rate limit exceeded')) {
-          setError(
-            'Limite de envio de emails atingido. Aguarde 1 hora ou configure SMTP personalizado no Supabase. Tente novamente mais tarde.'
-          );
+        } else if (msg.includes('too many requests') || msg.includes('rate limit')) {
+          setError('Muitas tentativas. Aguarde um momento e tente novamente.');
         } else {
           setError(authError.message);
         }
         return;
       }
 
-      if (authData.user) {
+      if (authData?.user) {
         router.push('/');
       }
     } catch (error) {
