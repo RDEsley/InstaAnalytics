@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { useAuth } from '@/hooks/useAuth';
-import { signOut } from '@/lib/auth';
+import { signOut } from '@/lib/auth-client';
 import { exitGuestMode } from '@/lib/guest';
 
 export default function Header() {
@@ -40,8 +40,8 @@ export default function Header() {
   };
 
   const getUserInitials = () => {
-    if (user?.user_metadata?.full_name) {
-      return user.user_metadata.full_name
+    if (user?.name) {
+      return user.name
         .split(' ')
         .map((name: string) => name.charAt(0))
         .join('')
@@ -52,7 +52,7 @@ export default function Header() {
   };
 
   const getUserDisplayName = () => {
-    return user?.user_metadata?.full_name || user?.email || 'Usuário';
+    return user?.name || user?.email || 'Usuário';
   };
 
   return (

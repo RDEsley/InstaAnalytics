@@ -14,12 +14,12 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { AnalysisResult, SearchHistoryFilters, SearchHistoryEntry } from '@/lib/types';
-import { getSearchHistory, clearSearchHistory, storeFailedSearch } from '@/lib/supabase';
+import { getSearchHistory, clearSearchHistory, storeFailedSearch } from '@/lib/history';
 import { useAuth } from '@/hooks/useAuth';
 import { addGuestHistoryEntry, clearGuestHistory, getGuestHistory } from '@/lib/guest';
 
 export default function Home() {
-  const { user, session, isGuest } = useAuth();
+  const { user, isGuest } = useAuth();
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [startTime, setStartTime] = useState(0);
   const [analysisResult, setAnalysisResult] = useState<AnalysisResult | null>(null);
@@ -104,7 +104,7 @@ export default function Home() {
 
   const getUserDisplayName = () => {
     if (isGuest) return 'Visitante';
-    return user?.user_metadata?.full_name?.split(' ')[0] || 'Usuário';
+    return user?.name?.split(' ')[0] || 'Usuário';
   };
 
   return (
@@ -163,7 +163,6 @@ export default function Home() {
                         onAnalysisStart={handleAnalysisStart}
                         onAnalysisComplete={handleAnalysisComplete}
                         onError={handleError}
-                        accessToken={session?.access_token}
                       />
 
                       {/* Error Alert */}

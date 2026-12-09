@@ -1,62 +1,41 @@
-import { createClient } from '@supabase/supabase-js';
-import type { User } from '@supabase/supabase-js';
+import { betterAuth } from 'better-auth';
+import { nextCookies } from 'better-auth/next-js';
+import { hashPassword, verifyPassword } from 'better-auth/crypto';
+import bcrypt from 'bcryptjs';
+import { getPool } from './db';
 
-const supabaseUrl = (process.env.NEXT_PUBLIC_SUPABASE_URL?.startsWith('https://')
-  ? process.env.NEXT_PUBLIC_SUPABASE_URL
-  : undefined) || 'https://placeholder.supabase.co';
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'placeholder-key-for-build';
+// Configuração do Better Auth (somente servidor). Usuários e sessões ficam no
+// mesmo Postgres (Neon) das análises.
+const vercelUrl = (host?: string) => (host ? `https://${host}` : undefined);
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey);
+const baseURL =
+  process.env.BETTER_AUTH_URL ||
+  process.env.NEXT_PUBLIC_APP_URL ||
+  vercelUrl(process.env.VERCEL_PROJECT_PRODUCTION_URL);
 
-export type AuthUser = User;
+// Na Vercel, aceita também o domínio do próprio deploy (previews).
+const trustedOrigins = [vercelUrl(process.env.VERCEL_URL), vercelUrl(process.env.VERCEL_BRANCH_URL)].filter(
+  (origin): origin is string => Boolean(origin)
+);
 
-// Sign up with email and password
-export const signUp = async (email: string, password: string, fullName: string) => {
-  const redirectTo =
-    typeof window !== 'undefined'
-      ? `${window.location.origin}/login`
-      : process.env.NEXT_PUBLIC_APP_URL
-        ? `${process.env.NEXT_PUBLIC_APP_URL}/login`
-        : undefined;
-
-  const { data, error } = await supabase.auth.signUp({
-    email,
-    password,
-    options: {
-      data: {
-        full_name: fullName,
-      },
-      ...(redirectTo && { emailRedirectTo: redirectTo }),
+export const auth = betterAuth({
+  database: getPool(),
+  secret: process.env.BETTER_AUTH_SECRET,
+  baseURL,
+  trustedOrigins,
+  emailAndPassword: {
+    enabled: true,
+    minPasswordLength: 6,
+    autoSignIn: false,
+    password: {
+      hash: hashPassword,
+      // Contas importadas do Supabase guardam a senha em bcrypt ($2a$/$2b$).
+      // Elas continuam funcionando; contas novas usam o scrypt padrão.
+      verify: async ({ hash, password }) =>
+        /^\$2[aby]\$/.test(hash) ? bcrypt.compare(password, hash) : verifyPassword({ hash, password }),
     },
-  });
+  },
+  plugins: [nextCookies()],
+});
 
-  return { data, error };
-};
-
-// Sign in with email and password
-export const signIn = async (email: string, password: string) => {
-  const { data, error } = await supabase.auth.signInWithPassword({
-    email,
-    password,
-  });
-
-  return { data, error };
-};
-
-// Sign out
-export const signOut = async () => {
-  const { error } = await supabase.auth.signOut();
-  return { error };
-};
-
-// Get current user
-export const getCurrentUser = async (): Promise<AuthUser | null> => {
-  const { data: { user } } = await supabase.auth.getUser();
-  return user as AuthUser;
-};
-
-// Get current session
-export const getCurrentSession = async () => {
-  const { data: { session } } = await supabase.auth.getSession();
-  return session;
-};
+export type AuthSession = typeof auth.$Infer.Session;
