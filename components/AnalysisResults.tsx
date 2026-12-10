@@ -14,7 +14,9 @@ import {
   Calendar,
   BarChart3,
   ArrowUpRight,
-  Award
+  Award,
+  ArrowLeft,
+  MapPin
 } from 'lucide-react';
 
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -29,6 +31,7 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
+  Legend,
   ResponsiveContainer,
 } from 'recharts';
 
@@ -46,7 +49,8 @@ export default function AnalysisResults({ data, onReset }: AnalysisResultsProps)
   const formattedTimestamp = format(new Date(timestamp), 'PPP', { locale: ptBR });
   
   // Format chart data - mostra os 5 posts com mais likes
-  const chartData = posts
+  // Copia antes de ordenar para não alterar o array recebido nas props
+  const chartData = [...posts]
     .sort((a, b) => b.likesCount - a.likesCount)
     .slice(0, 5)
     .map((post, index) => ({
@@ -55,6 +59,10 @@ export default function AnalysisResults({ data, onReset }: AnalysisResultsProps)
       comments: post.commentsCount,
     }));
   
+  const formatNumber = (value: number) => value.toLocaleString('pt-BR');
+  const formatPercent = (value: number) =>
+    `${value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
+
   // Get engagement rating label
   const getEngagementRating = (rate: number) => {
     if (rate < 1) return 'Baixo';
@@ -86,12 +94,19 @@ export default function AnalysisResults({ data, onReset }: AnalysisResultsProps)
       transition={{ duration: 0.5 }}
       className="w-full space-y-6"
     >
+      <div className="flex justify-start">
+        <Button variant="outline" onClick={onReset} className="bg-white/90 backdrop-blur-sm">
+          <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />
+          Nova análise
+        </Button>
+      </div>
+
       {/* Profile Header */}
       <Card className="bg-white/90 backdrop-blur-sm">
         <CardContent className="pt-6">
           <div className="flex flex-col sm:flex-row items-center gap-4">
             <Avatar className="h-24 w-24 border-2 border-pink-200">
-              <AvatarImage src={profile.profilePicUrl} alt={profile.username} />
+              <AvatarImage src={profile.profilePicUrl} alt={`Foto de perfil de @${profile.username}`} />
               <AvatarFallback className="bg-gradient-to-br from-purple-400 to-pink-500 text-white text-xl">
                 {profile.username.charAt(0).toUpperCase()}
               </AvatarFallback>
@@ -101,8 +116,9 @@ export default function AnalysisResults({ data, onReset }: AnalysisResultsProps)
               <h2 className="text-2xl font-bold flex items-center gap-2 justify-center sm:justify-start">
                 @{profile.username}
                 {profile.isVerified && (
-                  <span className="text-blue-500 bg-blue-100 dark:bg-blue-900 p-1 rounded-full">
-                    <Award className="h-4 w-4" />
+                  <span className="text-blue-700 bg-blue-100 dark:bg-blue-900 p-1 rounded-full" title="Perfil verificado">
+                    <Award className="h-4 w-4" aria-hidden="true" />
+                    <span className="sr-only">Perfil verificado</span>
                   </span>
                 )}
               </h2>
@@ -131,7 +147,7 @@ export default function AnalysisResults({ data, onReset }: AnalysisResultsProps)
               </CardTitle>
             </CardHeader>
             <CardContent className="p-4 pt-0">
-              <p className="text-2xl font-bold">{profile.followersCount.toLocaleString('pt-BR')}</p>
+              <p className="text-2xl font-bold">{formatNumber(profile.followersCount)}</p>
             </CardContent>
           </Card>
         </motion.div>
@@ -145,7 +161,7 @@ export default function AnalysisResults({ data, onReset }: AnalysisResultsProps)
               </CardTitle>
             </CardHeader>
             <CardContent className="p-4 pt-0">
-              <p className="text-2xl font-bold">{profile.followingCount.toLocaleString('pt-BR')}</p>
+              <p className="text-2xl font-bold">{formatNumber(profile.followingCount)}</p>
             </CardContent>
           </Card>
         </motion.div>
@@ -159,7 +175,7 @@ export default function AnalysisResults({ data, onReset }: AnalysisResultsProps)
               </CardTitle>
             </CardHeader>
             <CardContent className="p-4 pt-0">
-              <p className="text-2xl font-bold">{profile.postsCount.toLocaleString('pt-BR')}</p>
+              <p className="text-2xl font-bold">{formatNumber(profile.postsCount)}</p>
             </CardContent>
           </Card>
         </motion.div>
@@ -173,32 +189,45 @@ export default function AnalysisResults({ data, onReset }: AnalysisResultsProps)
               </CardTitle>
             </CardHeader>
             <CardContent className="p-4 pt-0">
-              <p className="text-2xl font-bold">{engagementMetrics.engagementRate.toFixed(2)}%</p>
+              <p className="text-2xl font-bold">{formatPercent(engagementMetrics.engagementRate)}</p>
             </CardContent>
           </Card>
         </motion.div>
       </motion.div>
       
       {/* Tab Navigation */}
-      <div className="flex space-x-1 border-b">
+      <div className="flex space-x-1 border-b border-gray-300" role="tablist" aria-label="Seções da análise">
         <Button 
           variant={tab === 'overview' ? 'default' : 'ghost'} 
           onClick={() => setTab('overview')}
-          className="rounded-none rounded-t-lg"
+          className={`rounded-none rounded-t-lg ${tab === 'overview' ? '' : 'bg-white/70 hover:bg-white'}`}
+          role="tab"
+          id="tab-overview"
+          aria-selected={tab === 'overview'}
+          aria-controls="panel-analysis"
         >
           Visão Geral
         </Button>
         <Button 
           variant={tab === 'engagement' ? 'default' : 'ghost'} 
           onClick={() => setTab('engagement')}
-          className="rounded-none rounded-t-lg"
+          className={`rounded-none rounded-t-lg ${tab === 'engagement' ? '' : 'bg-white/70 hover:bg-white'}`}
+          role="tab"
+          id="tab-engagement"
+          aria-selected={tab === 'engagement'}
+          aria-controls="panel-analysis"
         >
           Engajamento
         </Button>
       </div>
       
       {/* Tab Content */}
-      <div className="space-y-6">
+      <div
+        className="space-y-6"
+        role="tabpanel"
+        id="panel-analysis"
+        aria-labelledby={tab === 'overview' ? 'tab-overview' : 'tab-engagement'}
+      >
         {tab === 'overview' ? (
           <motion.div 
             initial={{ opacity: 0, y: 10 }}
@@ -245,13 +274,16 @@ export default function AnalysisResults({ data, onReset }: AnalysisResultsProps)
                               <p className="font-semibold">{title}</p>
                               <p className="text-xs text-muted-foreground">{subtitle}</p>
                             </div>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => window.open(post.url, '_blank')}
-                            >
-                              Abrir
-                              <ArrowUpRight className="ml-2 h-4 w-4" />
+                            <Button variant="outline" size="sm" asChild>
+                              <a
+                                href={post.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label={`Abrir post (${title.toLowerCase()}) no Instagram, em nova aba`}
+                              >
+                                Abrir
+                                <ArrowUpRight className="ml-2 h-4 w-4" aria-hidden="true" />
+                              </a>
                             </Button>
                           </div>
 
@@ -274,12 +306,12 @@ export default function AnalysisResults({ data, onReset }: AnalysisResultsProps)
                               </p>
                               <div className="flex flex-wrap gap-4">
                                 <div className="flex items-center gap-1">
-                                  <Heart className="h-4 w-4 text-red-500" />
-                                  <span>{post.likesCount.toLocaleString('pt-BR')}</span>
+                                  <Heart className="h-4 w-4 text-red-600" aria-hidden="true" />
+                                  <span>{formatNumber(post.likesCount)}<span className="sr-only"> curtidas</span></span>
                                 </div>
                                 <div className="flex items-center gap-1">
-                                  <MessageCircle className="h-4 w-4 text-blue-500" />
-                                  <span>{post.commentsCount.toLocaleString('pt-BR')}</span>
+                                  <MessageCircle className="h-4 w-4 text-blue-600" aria-hidden="true" />
+                                  <span>{formatNumber(post.commentsCount)}<span className="sr-only"> comentários</span></span>
                                 </div>
                                 <div className="flex items-center gap-1 text-muted-foreground">
                                   <span className="text-xs">Total:</span>
@@ -288,7 +320,8 @@ export default function AnalysisResults({ data, onReset }: AnalysisResultsProps)
                               </div>
                               {post.locationName && (
                                 <p className="text-xs text-muted-foreground mt-2">
-                                  📍 {post.locationName}
+                                  <MapPin className="mr-1 inline h-3 w-3" aria-hidden="true" />
+                                  {post.locationName}
                                 </p>
                               )}
                             </div>
@@ -307,7 +340,7 @@ export default function AnalysisResults({ data, onReset }: AnalysisResultsProps)
               <Card className="bg-white/90 backdrop-blur-sm">
                 <CardHeader>
                   <CardTitle className="text-lg">Top 5 Posts por Curtidas</CardTitle>
-                  <CardDescription>Posts com maior engajamento</CardDescription>
+                  <CardDescription>Curtidas e comentários dos 5 posts mais curtidos</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <div className="h-[300px] w-full">
@@ -321,14 +354,17 @@ export default function AnalysisResults({ data, onReset }: AnalysisResultsProps)
                           bottom: 5,
                         }}
                       >
-                        <CartesianGrid strokeDasharray="3 3" />
-                        <XAxis dataKey="id" />
-                        <YAxis />
+                        <CartesianGrid strokeDasharray="3 3" stroke="#d4d4d4" />
+                        <XAxis dataKey="id" tick={{ fill: '#404040', fontSize: 12 }} />
+                        <YAxis
+                          tick={{ fill: '#404040', fontSize: 12 }}
+                          tickFormatter={(value: number) => value.toLocaleString('pt-BR')}
+                        />
                         <Tooltip 
-                          formatter={(value, name) => [
-                            value.toLocaleString('pt-BR'), 
-                            name === 'likes' ? 'Curtidas' : 'Comentários'
-                          ]}
+                          formatter={(value) => Number(value).toLocaleString('pt-BR')}
+                        />
+                        <Legend
+                          formatter={(value) => <span className="text-sm text-gray-700">{value}</span>}
                         />
                         <Bar dataKey="likes" name="Curtidas" fill="hsl(var(--chart-1))" />
                         <Bar dataKey="comments" name="Comentários" fill="hsl(var(--chart-2))" />
@@ -360,7 +396,7 @@ export default function AnalysisResults({ data, onReset }: AnalysisResultsProps)
                       <BarChart3 className="h-4 w-4 text-pink-500" />
                       Taxa de Engajamento
                     </h3>
-                    <span className="text-sm font-bold">{engagementMetrics.engagementRate.toFixed(2)}%</span>
+                    <span className="text-sm font-bold">{formatPercent(engagementMetrics.engagementRate)}</span>
                   </div>
                   <div className="h-3 relative w-full rounded-full overflow-hidden bg-secondary">
                     <div
@@ -398,7 +434,7 @@ export default function AnalysisResults({ data, onReset }: AnalysisResultsProps)
                       <Calendar className="h-4 w-4" />
                       Frequência de Posts
                     </p>
-                    <p className="text-2xl font-semibold">{engagementMetrics.postingFrequency.toFixed(1)}<span className="text-sm text-muted-foreground ml-1">posts/mês</span></p>
+                    <p className="text-2xl font-semibold">{engagementMetrics.postingFrequency.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}<span className="text-sm text-muted-foreground ml-1">posts/mês</span></p>
                   </div>
                   
                   <div className="space-y-1">
@@ -408,7 +444,7 @@ export default function AnalysisResults({ data, onReset }: AnalysisResultsProps)
                     </p>
                     <p className="text-2xl font-semibold">
                       {profile.followingCount > 0 
-                        ? (profile.followersCount / profile.followingCount).toFixed(1) 
+                        ? (profile.followersCount / profile.followingCount).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) 
                         : '∞'}
                     </p>
                   </div>
@@ -419,12 +455,12 @@ export default function AnalysisResults({ data, onReset }: AnalysisResultsProps)
         )}
       </div>
       
-      <div className="flex items-center justify-between">
-        <p className="text-xs text-muted-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="rounded-md bg-white/90 px-3 py-1 text-xs text-gray-700 backdrop-blur-sm">
           Análise realizada em {formattedTimestamp}
         </p>
         <Button variant="outline" onClick={onReset}>
-          Analisar outro Perfil
+          Analisar outro perfil
         </Button>
       </div>
     </motion.div>

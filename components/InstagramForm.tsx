@@ -8,7 +8,7 @@ import { Loader2, Search } from 'lucide-react';
 import { z } from 'zod';
 
 import { Button } from '@/components/ui/button';
-import { Form, FormControl, FormField, FormItem, FormMessage } from '@/components/ui/form';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { formSchema } from '@/lib/validation';
 import { analyzeInstagramProfile } from '@/lib/api';
@@ -64,43 +64,50 @@ export default function InstagramForm({
       className="w-full max-w-2xl mx-auto"
     >
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3" noValidate>
           <FormField
             control={form.control}
             name="username"
             render={({ field }) => (
               <FormItem>
-                <FormControl>
-                  <div className="relative">
-                    <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+                <FormLabel className="sr-only">Nome de usuário do Instagram</FormLabel>
+                <div className="relative">
+                  <Search
+                    className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-500"
+                    aria-hidden="true"
+                  />
+                  <FormControl>
                     <Input
-                      placeholder="Digite o nome de usuário do Instagram"
-                      className="pl-12 pr-24 h-14 text-lg border-gray-300 focus:border-blue-500 focus:ring-blue-500 rounded-xl"
+                      placeholder="Ex.: @natgeo"
+                      autoComplete="off"
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      className="h-14 rounded-xl bg-white pl-12 pr-32 text-base sm:text-lg"
                       {...field}
                       disabled={isLoading}
                     />
-                    <Button 
-                      type="submit" 
-                      className="absolute right-2 top-1/2 transform -translate-y-1/2 bg-blue-600 hover:bg-blue-700 px-6 rounded-lg"
-                      disabled={isLoading}
-                    >
-                      {isLoading ? (
-                        <>
-                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                          Analisando...
-                        </>
-                      ) : (
-                        'Analisar'
-                      )}
-                    </Button>
-                  </div>
-                </FormControl>
+                  </FormControl>
+                  <Button
+                    type="submit"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg px-4 sm:px-6"
+                    disabled={isLoading}
+                  >
+                    {isLoading ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                        Analisando...
+                      </>
+                    ) : (
+                      'Analisar'
+                    )}
+                  </Button>
+                </div>
                 <FormMessage />
               </FormItem>
             )}
           />
-          <p className="text-center text-sm text-gray-500">
-            Digite qualquer nome de usuário do Instagram para gerar análises...
+          <p className="text-center text-sm text-gray-600">
+            Funciona com perfis públicos. Pode digitar com ou sem @.
           </p>
         </form>
       </Form>

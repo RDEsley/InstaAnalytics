@@ -23,7 +23,7 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [rememberMe, setRememberMe] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
   const router = useRouter();
 
   const form = useForm<LoginFormData>({
@@ -39,7 +39,7 @@ export default function LoginPage() {
       setIsLoading(true);
       setError(null);
 
-      const { data: authData, error: authError } = await signIn(data.email, data.password);
+      const { data: authData, error: authError } = await signIn(data.email, data.password, rememberMe);
 
       if (authError) {
         const msg = authError.message.toLowerCase();
@@ -75,7 +75,7 @@ export default function LoginPage() {
     <AuthGuard requireAuth={false}>
       <div className="min-h-screen bg-gray-50 relative overflow-hidden">
         {/* Background Geometric Shapes */}
-        <div className="absolute inset-0 overflow-hidden">
+        <div className="absolute inset-0 overflow-hidden opacity-40 lg:opacity-100" aria-hidden="true">
           {/* Yellow circle - top right */}
           <div className="absolute -top-20 -right-20 w-80 h-80 bg-yellow-400 rounded-full opacity-80"></div>
           
@@ -106,14 +106,14 @@ export default function LoginPage() {
                 className="text-center lg:text-left space-y-6"
               >
                 <div className="space-y-4">
-                  <h1 className="text-5xl lg:text-6xl font-bold text-teal-600 tracking-wide">
+                  <h1 className="text-5xl lg:text-6xl font-bold text-teal-700 tracking-wide">
                     BEM-VINDO
                   </h1>
-                  <div className="w-32 h-1 bg-teal-600 mx-auto lg:mx-0"></div>
+                  <div className="w-32 h-1 bg-teal-700 mx-auto lg:mx-0" aria-hidden="true"></div>
                 </div>
                 
                 {/* Illustration */}
-                <div className="relative mx-auto lg:mx-0 w-80 h-64 bg-white rounded-lg shadow-lg p-6 hidden lg:block">
+                <div className="relative mx-auto lg:mx-0 w-80 h-64 bg-white rounded-lg shadow-lg p-6 hidden lg:block" aria-hidden="true">
                   <div className="absolute top-4 left-4 flex space-x-2">
                     <div className="w-3 h-3 bg-red-400 rounded-full"></div>
                     <div className="w-3 h-3 bg-yellow-400 rounded-full"></div>
@@ -124,7 +124,7 @@ export default function LoginPage() {
                     <div className="w-16 h-16 bg-teal-100 rounded-full mx-auto mb-4 flex items-center justify-center">
                       <Lock className="w-8 h-8 text-teal-600" />
                     </div>
-                    <h3 className="text-xl font-semibold text-teal-600 mb-2">BEM-VINDO</h3>
+                    <p className="text-xl font-semibold text-teal-700 mb-2">BEM-VINDO</p>
                     <div className="w-20 h-1 bg-teal-600 mx-auto"></div>
                   </div>
                   
@@ -143,7 +143,7 @@ export default function LoginPage() {
               >
                 <Card className="bg-white/95 backdrop-blur-sm shadow-2xl border-0">
                   <CardHeader className="text-center pb-6">
-                    <div className="w-16 h-16 bg-teal-600 rounded-full mx-auto mb-4 flex items-center justify-center">
+                    <div className="w-16 h-16 bg-teal-700 rounded-full mx-auto mb-4 flex items-center justify-center" aria-hidden="true">
                       <span className="text-white font-bold text-xl">IA</span>
                     </div>
                     <CardTitle className="text-2xl font-bold text-gray-800">Bem-vindo de volta</CardTitle>
@@ -170,8 +170,9 @@ export default function LoginPage() {
                               <FormControl>
                                 <Input
                                   type="email"
+                                  autoComplete="email"
                                   placeholder="Digite seu email"
-                                  className="h-12 border-gray-200 focus:border-teal-500 focus:ring-teal-500"
+                                  className="h-12 bg-white focus-visible:ring-teal-600"
                                   {...field}
                                   disabled={isLoading}
                                 />
@@ -187,57 +188,54 @@ export default function LoginPage() {
                           render={({ field }) => (
                             <FormItem>
                               <FormLabel className="text-gray-700 font-medium">Senha</FormLabel>
-                              <FormControl>
-                                <div className="relative">
+                              <div className="relative">
+                                <FormControl>
                                   <Input
                                     type={showPassword ? 'text' : 'password'}
+                                    autoComplete="current-password"
                                     placeholder="Digite sua senha"
-                                    className="h-12 border-gray-200 focus:border-teal-500 focus:ring-teal-500 pr-12"
+                                    className="h-12 bg-white focus-visible:ring-teal-600 pr-12"
                                     {...field}
                                     disabled={isLoading}
                                   />
-                                  <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="sm"
-                                    className="absolute right-0 top-0 h-12 px-3 hover:bg-transparent"
-                                    onClick={() => setShowPassword(!showPassword)}
-                                    disabled={isLoading}
-                                  >
-                                    {showPassword ? (
-                                      <EyeOff className="h-4 w-4 text-gray-400" />
-                                    ) : (
-                                      <Eye className="h-4 w-4 text-gray-400" />
-                                    )}
-                                  </Button>
-                                </div>
-                              </FormControl>
+                                </FormControl>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  className="absolute right-0 top-0 h-12 px-3 hover:bg-transparent"
+                                  aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                                  aria-pressed={showPassword}
+                                  onClick={() => setShowPassword(!showPassword)}
+                                  disabled={isLoading}
+                                >
+                                  {showPassword ? (
+                                    <EyeOff className="h-4 w-4 text-gray-500" aria-hidden="true" />
+                                  ) : (
+                                    <Eye className="h-4 w-4 text-gray-500" aria-hidden="true" />
+                                  )}
+                                </Button>
+                              </div>
                               <FormMessage />
                             </FormItem>
                           )}
                         />
 
-                        <div className="flex items-center justify-between">
+                        <div className="flex items-center">
                           <div className="flex items-center space-x-2">
                             <Checkbox
                               id="remember"
                               checked={rememberMe}
                               onCheckedChange={(checked) => setRememberMe(checked === true)}
-                              className="border-gray-300"
+                              className="border-gray-500 data-[state=checked]:border-teal-700 data-[state=checked]:bg-teal-700"
                             />
                             <label
                               htmlFor="remember"
-                              className="text-sm text-gray-600 cursor-pointer"
+                              className="text-sm text-gray-700 cursor-pointer"
                             >
                               Lembrar de mim
                             </label>
                           </div>
-                          <Link
-                            href="/forgot-password"
-                            className="text-sm text-teal-600 hover:text-teal-700 font-medium"
-                          >
-                            Esqueceu a senha?
-                          </Link>
                         </div>
 
                         <Button
@@ -261,7 +259,7 @@ export default function LoginPage() {
                     </Form>
 
                     <div className="space-y-2">
-                      <div className="flex items-center gap-3 text-xs uppercase tracking-wide text-gray-400">
+                      <div className="flex items-center gap-3 text-xs uppercase tracking-wide text-gray-500">
                         <span className="h-px flex-1 bg-gray-200" />
                         ou
                         <span className="h-px flex-1 bg-gray-200" />
@@ -284,7 +282,7 @@ export default function LoginPage() {
                     <div className="text-center pt-4 border-t border-gray-200">
                       <p className="text-sm text-gray-600">
                         Não tem uma conta?{' '}
-                        <Link href="/register" className="text-teal-600 hover:text-teal-700 font-medium">
+                        <Link href="/register" className="text-teal-700 hover:text-teal-800 font-medium underline-offset-2 hover:underline">
                           Cadastre-se aqui
                         </Link>
                       </p>

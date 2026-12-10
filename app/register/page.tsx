@@ -79,7 +79,7 @@ export default function RegisterPage() {
     return (
       <div className="min-h-screen bg-gray-50 relative overflow-hidden">
         {/* Background Geometric Shapes - Same as login */}
-        <div className="absolute inset-0 overflow-hidden">
+        <div className="absolute inset-0 overflow-hidden opacity-40 lg:opacity-100" aria-hidden="true">
           <div className="absolute -top-20 -right-20 w-80 h-80 bg-yellow-400 rounded-full opacity-80"></div>
           <div className="absolute top-0 left-0 w-0 h-0 border-l-[200px] border-l-transparent border-r-[200px] border-r-transparent border-b-[200px] border-b-teal-500 opacity-90"></div>
           <div className="absolute -bottom-10 -left-10 w-0 h-0 border-l-[150px] border-l-yellow-400 border-r-[150px] border-r-transparent border-t-[150px] border-t-transparent"></div>
@@ -111,7 +111,7 @@ export default function RegisterPage() {
                 </div>
                 <div className="flex items-center justify-center space-x-2">
                   <Loader2 className="h-4 w-4 animate-spin text-teal-600" />
-                  <span className="text-sm text-gray-500">Redirecionando...</span>
+                  <span className="text-sm text-gray-600">Redirecionando...</span>
                 </div>
               </CardContent>
             </Card>
@@ -156,14 +156,14 @@ export default function RegisterPage() {
                 className="text-center lg:text-left space-y-6"
               >
                 <div className="space-y-4">
-                  <h1 className="text-5xl lg:text-6xl font-bold text-teal-600 tracking-wide">
+                  <h1 className="text-5xl lg:text-6xl font-bold text-teal-700 tracking-wide">
                     BEM-VINDO
                   </h1>
-                  <div className="w-32 h-1 bg-teal-600 mx-auto lg:mx-0"></div>
+                  <div className="w-32 h-1 bg-teal-700 mx-auto lg:mx-0" aria-hidden="true"></div>
                 </div>
                 
                 {/* Illustration - Same style as login */}
-                <div className="relative mx-auto lg:mx-0 w-80 h-64 bg-white rounded-lg shadow-lg p-6 hidden lg:block">
+                <div className="relative mx-auto lg:mx-0 w-80 h-64 bg-white rounded-lg shadow-lg p-6 hidden lg:block" aria-hidden="true">
                   <div className="absolute top-4 left-4 flex space-x-2">
                     <div className="w-3 h-3 bg-red-400 rounded-full"></div>
                     <div className="w-3 h-3 bg-yellow-400 rounded-full"></div>
@@ -174,7 +174,7 @@ export default function RegisterPage() {
                     <div className="w-16 h-16 bg-teal-100 rounded-full mx-auto mb-4 flex items-center justify-center">
                       <UserPlus className="w-8 h-8 text-teal-600" />
                     </div>
-                    <h3 className="text-xl font-semibold text-teal-600 mb-2">JUNTE-SE</h3>
+                    <p className="text-xl font-semibold text-teal-700 mb-2">JUNTE-SE</p>
                     <div className="w-20 h-1 bg-teal-600 mx-auto"></div>
                   </div>
                   
@@ -193,7 +193,7 @@ export default function RegisterPage() {
               >
                 <Card className="bg-white/95 backdrop-blur-sm shadow-2xl border-0">
                   <CardHeader className="text-center pb-6">
-                    <div className="w-16 h-16 bg-teal-600 rounded-full mx-auto mb-4 flex items-center justify-center">
+                    <div className="w-16 h-16 bg-teal-700 rounded-full mx-auto mb-4 flex items-center justify-center" aria-hidden="true">
                       <span className="text-white font-bold text-xl">IA</span>
                     </div>
                     <CardTitle className="text-2xl font-bold text-gray-800">Criar Conta</CardTitle>
@@ -219,8 +219,9 @@ export default function RegisterPage() {
                               <FormLabel className="text-gray-700 font-medium">Nome Completo</FormLabel>
                               <FormControl>
                                 <Input
+                                  autoComplete="name"
                                   placeholder="Digite seu nome completo"
-                                  className="h-12 border-gray-200 focus:border-teal-500 focus:ring-teal-500"
+                                  className="h-12 bg-white focus-visible:ring-teal-600"
                                   {...field}
                                   disabled={isLoading}
                                 />
@@ -239,8 +240,9 @@ export default function RegisterPage() {
                               <FormControl>
                                 <Input
                                   type="email"
+                                  autoComplete="email"
                                   placeholder="Digite seu email"
-                                  className="h-12 border-gray-200 focus:border-teal-500 focus:ring-teal-500"
+                                  className="h-12 bg-white focus-visible:ring-teal-600"
                                   {...field}
                                   disabled={isLoading}
                                 />
@@ -256,31 +258,34 @@ export default function RegisterPage() {
                           render={({ field }) => (
                             <FormItem>
                               <FormLabel className="text-gray-700 font-medium">Senha</FormLabel>
-                              <FormControl>
-                                <div className="relative">
+                              <div className="relative">
+                                <FormControl>
                                   <Input
                                     type={showPassword ? 'text' : 'password'}
+                                    autoComplete="new-password"
                                     placeholder="Crie uma senha (mín. 6 caracteres)"
-                                    className="h-12 border-gray-200 focus:border-teal-500 focus:ring-teal-500 pr-12"
+                                    className="h-12 bg-white focus-visible:ring-teal-600 pr-12"
                                     {...field}
                                     disabled={isLoading}
                                   />
-                                  <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="sm"
-                                    className="absolute right-0 top-0 h-12 px-3 hover:bg-transparent"
-                                    onClick={() => setShowPassword(!showPassword)}
-                                    disabled={isLoading}
-                                  >
-                                    {showPassword ? (
-                                      <EyeOff className="h-4 w-4 text-gray-400" />
-                                    ) : (
-                                      <Eye className="h-4 w-4 text-gray-400" />
-                                    )}
-                                  </Button>
-                                </div>
-                              </FormControl>
+                                </FormControl>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  className="absolute right-0 top-0 h-12 px-3 hover:bg-transparent"
+                                  aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                                  aria-pressed={showPassword}
+                                  onClick={() => setShowPassword(!showPassword)}
+                                  disabled={isLoading}
+                                >
+                                  {showPassword ? (
+                                    <EyeOff className="h-4 w-4 text-gray-500" aria-hidden="true" />
+                                  ) : (
+                                    <Eye className="h-4 w-4 text-gray-500" aria-hidden="true" />
+                                  )}
+                                </Button>
+                              </div>
                               <FormMessage />
                             </FormItem>
                           )}
@@ -292,31 +297,34 @@ export default function RegisterPage() {
                           render={({ field }) => (
                             <FormItem>
                               <FormLabel className="text-gray-700 font-medium">Confirmar Senha</FormLabel>
-                              <FormControl>
-                                <div className="relative">
+                              <div className="relative">
+                                <FormControl>
                                   <Input
                                     type={showConfirmPassword ? 'text' : 'password'}
+                                    autoComplete="new-password"
                                     placeholder="Confirme sua senha"
-                                    className="h-12 border-gray-200 focus:border-teal-500 focus:ring-teal-500 pr-12"
+                                    className="h-12 bg-white focus-visible:ring-teal-600 pr-12"
                                     {...field}
                                     disabled={isLoading}
                                   />
-                                  <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="sm"
-                                    className="absolute right-0 top-0 h-12 px-3 hover:bg-transparent"
-                                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                                    disabled={isLoading}
-                                  >
-                                    {showConfirmPassword ? (
-                                      <EyeOff className="h-4 w-4 text-gray-400" />
-                                    ) : (
-                                      <Eye className="h-4 w-4 text-gray-400" />
-                                    )}
-                                  </Button>
-                                </div>
-                              </FormControl>
+                                </FormControl>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  className="absolute right-0 top-0 h-12 px-3 hover:bg-transparent"
+                                  aria-label={showConfirmPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                                  aria-pressed={showConfirmPassword}
+                                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                                  disabled={isLoading}
+                                >
+                                  {showConfirmPassword ? (
+                                    <EyeOff className="h-4 w-4 text-gray-500" aria-hidden="true" />
+                                  ) : (
+                                    <Eye className="h-4 w-4 text-gray-500" aria-hidden="true" />
+                                  )}
+                                </Button>
+                              </div>
                               <FormMessage />
                             </FormItem>
                           )}
@@ -345,7 +353,7 @@ export default function RegisterPage() {
                     <div className="text-center pt-4 border-t border-gray-200">
                       <p className="text-sm text-gray-600">
                         Já tem uma conta?{' '}
-                        <Link href="/login" className="text-teal-600 hover:text-teal-700 font-medium">
+                        <Link href="/login" className="text-teal-700 hover:text-teal-800 font-medium underline-offset-2 hover:underline">
                           Entre aqui
                         </Link>
                       </p>

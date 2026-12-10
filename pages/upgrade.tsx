@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { Check, Star, ArrowLeft, Zap, Crown, Sparkles } from 'lucide-react';
 import Link from 'next/link';
+import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -94,17 +95,18 @@ export default function UpgradePage() {
   ];
 
   const handleUpgrade = (planId: string) => {
-    // Here you would integrate with your payment processor
-    console.log(`Upgrading to ${planId} plan`);
-    // For now, just show an alert
-    alert(`Funcionalidade de upgrade para o plano ${planId} será implementada em breve!`);
+    // Pagamentos ainda não estão integrados: avisa sem bloquear a página com alert().
+    const plan = pricingTiers.find((tier) => tier.id === planId);
+    toast.info(`O plano ${plan?.name ?? planId} estará disponível em breve.`, {
+      description: 'Ainda estamos preparando os pagamentos. Obrigado pelo interesse!',
+    });
   };
 
   return (
     <AuthGuard requireAuth={true}>
       <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 relative">
         {/* Background Image with Overlay */}
-        <div className="absolute inset-0 bg-[url('')] bg-cover bg-center bg-no-repeat">
+        <div className="absolute inset-0" aria-hidden="true">
           <div className="absolute inset-0 bg-gradient-to-br from-blue-900/20 via-indigo-900/30 to-purple-900/20 backdrop-blur-[1px]"></div>
         </div>
 
@@ -114,8 +116,8 @@ export default function UpgradePage() {
           <div className="bg-white/80 backdrop-blur-sm border-b border-gray-200/50">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
               <div className="flex justify-between items-center h-16">
-                <Link href="/" className="inline-flex items-center text-blue-600 hover:text-blue-700">
-                  <ArrowLeft className="w-4 h-4 mr-2" />
+                <Link href="/" className="inline-flex items-center rounded-md font-medium text-blue-700 hover:text-blue-800 hover:underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  <ArrowLeft className="w-4 h-4 mr-2" aria-hidden="true" />
                   Voltar ao Dashboard
                 </Link>
                 <div className="flex items-center space-x-2">
@@ -193,7 +195,7 @@ export default function UpgradePage() {
                       <ul className="space-y-3 mb-8">
                         {tier.features.map((feature, featureIndex) => (
                           <li key={featureIndex} className="flex items-start space-x-3">
-                            <Check className="w-5 h-5 text-green-500 mt-0.5 flex-shrink-0" />
+                            <Check className="w-5 h-5 text-green-600 mt-0.5 flex-shrink-0" aria-hidden="true" />
                             <span className="text-gray-700">{feature}</span>
                           </li>
                         ))}
@@ -271,7 +273,15 @@ export default function UpgradePage() {
               <p className="text-gray-600 mb-8">
                 Entre em contato conosco e nossa equipe terá prazer em ajudar você a escolher o melhor plano
               </p>
-              <Button variant="outline" size="lg">
+              <Button
+                variant="outline"
+                size="lg"
+                onClick={() =>
+                  toast.info('Atendimento em breve', {
+                    description: 'O canal de contato ainda está sendo preparado.',
+                  })
+                }
+              >
                 Falar com Especialista
               </Button>
             </motion.div>

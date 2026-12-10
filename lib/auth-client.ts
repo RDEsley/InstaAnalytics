@@ -18,9 +18,9 @@ export const signUp = async (email: string, password: string, fullName: string) 
   return { data, error: toError(error) } as AuthResult<typeof data>;
 };
 
-// Login com email e senha
-export const signIn = async (email: string, password: string) => {
-  const { data, error } = await authClient.signIn.email({ email, password });
+// Login com email e senha. Sem "lembrar de mim", a sessão termina quando o navegador fecha.
+export const signIn = async (email: string, password: string, rememberMe = true) => {
+  const { data, error } = await authClient.signIn.email({ email, password, rememberMe });
   return { data, error: toError(error) } as AuthResult<typeof data>;
 };
 

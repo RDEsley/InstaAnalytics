@@ -36,6 +36,12 @@ export default function LoadingIndicator({
     return () => clearInterval(intervalId);
   }, [startTime, maxWaitTime]);
   
+  const stage =
+    progress < 30 ? 'Conectando ao Instagram...' :
+    progress < 60 ? 'Buscando dados do perfil...' :
+    progress < 80 ? 'Analisando métricas de engajamento...' :
+    'Calculando resultados...';
+
   return (
     <motion.div 
       className="w-full space-y-2"
@@ -43,16 +49,13 @@ export default function LoadingIndicator({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3 }}
     >
-      <div className="flex justify-between text-sm text-muted-foreground">
-        <span>Analisando Perfil</span>
-        <span>{progress}%</span>
+      <div className="flex justify-between text-sm font-medium text-gray-700">
+        <span id="analysis-progress-label">Analisando perfil</span>
+        <span aria-hidden="true">{progress}%</span>
       </div>
-      <Progress value={progress} className="h-2" />
-      <p className="text-sm text-muted-foreground italic mt-2">
-        {progress < 30 ? "Connecting to Instagram..." : 
-         progress < 60 ? "Fetching profile data..." : 
-         progress < 80 ? "Analyzing engagement metrics..." : 
-         "Calculating results..."}
+      <Progress value={progress} className="h-2" aria-labelledby="analysis-progress-label" />
+      <p className="text-sm text-gray-700 mt-2" role="status" aria-live="polite">
+        {stage} Isso pode levar até 30 segundos.
       </p>
     </motion.div>
   );

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { LogOut, User, Settings, Crown, UserRound } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -56,15 +57,19 @@ export default function Header() {
   };
 
   return (
-    <header className="bg-white/80 backdrop-blur-sm border-b border-gray-200/50">
+    <header className="bg-white/90 backdrop-blur-sm border-b border-gray-200/70">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
-          <div className="flex items-center space-x-2">
-            <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
+          <Link
+            href="/"
+            className="flex items-center space-x-2 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            aria-label="InstaAnalytics, ir para o início"
+          >
+            <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center" aria-hidden="true">
               <span className="text-white font-bold text-sm">IA</span>
             </div>
             <span className="text-xl font-semibold text-gray-900">InstaAnalytics</span>
-          </div>
+          </Link>
           
           {user ? (
             <div className="flex items-center space-x-4">
@@ -80,7 +85,7 @@ export default function Header() {
               
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" className="relative h-8 w-8 rounded-full">
+                  <Button variant="ghost" className="relative h-8 w-8 rounded-full" aria-label="Abrir menu da conta">
                     <Avatar className="h-8 w-8">
                       <AvatarFallback className="bg-blue-600 text-white text-sm">
                         {getUserInitials()}
@@ -126,7 +131,7 @@ export default function Header() {
           ) : isGuest ? (
             <div className="flex items-center gap-2">
               <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-amber-100 px-3 py-1 text-xs font-medium text-amber-800">
-                <UserRound className="h-3.5 w-3.5" />
+                <UserRound className="h-3.5 w-3.5" aria-hidden="true" />
                 Visitante
               </span>
               <Button size="sm" onClick={() => router.push('/register')}>
