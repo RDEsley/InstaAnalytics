@@ -2,7 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
-import { AtSign, Loader2, Sparkles } from 'lucide-react';
+import { ArrowRight, AtSign, Loader2 } from 'lucide-react';
 import { z } from 'zod';
 
 import { Button } from '@/components/ui/button';
@@ -30,13 +30,16 @@ export default function InstagramForm({ onSubmit, isLoading }: InstagramFormProp
           render={({ field }) => (
             <FormItem>
               <FormControl>
-                <div className="relative rounded-2xl bg-gradient-brand p-[2px] shadow-lg shadow-pink-500/10 focus-within:shadow-pink-500/25 transition-shadow">
+                <div className="relative rounded-2xl bg-white/70 p-[1.5px] shadow-xl shadow-purple-900/5 ring-1 ring-black/5 transition focus-within:bg-gradient-brand focus-within:shadow-pink-500/20 focus-within:ring-transparent">
                   <div className="relative flex items-center rounded-[14px] bg-white">
                     <AtSign className="pointer-events-none absolute left-4 h-5 w-5 text-gray-400" aria-hidden="true" />
                     <Input
                       aria-label="Nome de usuário do Instagram"
-                      placeholder="nome.de.usuario"
+                      placeholder="@usuario ou link do perfil"
                       autoComplete="off"
+                      data-1p-ignore
+                      data-lpignore="true"
+                      data-form-type="other"
                       autoCapitalize="none"
                       spellCheck={false}
                       className="h-14 rounded-[14px] border-0 pl-12 pr-36 text-lg shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
@@ -46,7 +49,7 @@ export default function InstagramForm({ onSubmit, isLoading }: InstagramFormProp
                     />
                     <Button
                       type="submit"
-                      className="absolute right-2 h-10 rounded-xl bg-gradient-brand px-5 font-semibold text-white hover:opacity-90"
+                      className="absolute right-2 h-10 rounded-xl bg-gray-900 px-5 font-medium text-white hover:bg-gray-800"
                       disabled={isLoading}
                     >
                       {isLoading ? (
@@ -55,20 +58,17 @@ export default function InstagramForm({ onSubmit, isLoading }: InstagramFormProp
                         </>
                       ) : (
                         <>
-                          <Sparkles className="mr-2 h-4 w-4" /> Analisar
+                          Analisar <ArrowRight className="ml-1.5 h-4 w-4" />
                         </>
                       )}
                     </Button>
                   </div>
                 </div>
               </FormControl>
-              <FormMessage className="pl-2" />
+              <FormMessage className="pl-2 text-center" />
             </FormItem>
           )}
         />
-        <p className="mt-2 pl-2 text-xs text-gray-500">
-          Dica: você também pode colar o link do perfil (instagram.com/usuario).
-        </p>
       </form>
     </Form>
   );

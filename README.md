@@ -160,6 +160,10 @@ Contribuições são bem-vindas! Leia o [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Projeto educacional e open source, **sem vínculo com o Instagram ou a Meta**. Analisa apenas dados públicos. Respeite os Termos de Uso das plataformas e a LGPD.
 
+## 💜 Apoie
+
+O InstaAnalytics é gratuito. Se ele te ajudou, você pode apoiar com qualquer valor por Pix na página **Apoiar o projeto** do app (`/apoiar`, link no rodapé). A doação é opcional e não libera nenhuma função.
+
 ## 🪪 Licença
 
 [MIT](LICENSE)
