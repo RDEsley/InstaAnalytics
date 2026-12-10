@@ -1,9 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { LogOut, User, Settings, Crown, UserRound } from 'lucide-react';
+import Link from 'next/link';
+import { LogOut, UserRound } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { useAuth } from '@/hooks/useAuth';
+import Logo from '@/components/Logo';
 import { signOut } from '@/lib/auth-client';
 import { exitGuestMode } from '@/lib/guest';
 
@@ -57,37 +58,21 @@ export default function Header() {
   };
 
   return (
-    <header className="bg-white/90 backdrop-blur-sm border-b border-gray-200/70">
+    <header className="sticky top-0 z-40 bg-white/70 backdrop-blur-lg border-b border-white/60 shadow-sm shadow-purple-900/5">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
-          <Link
-            href="/"
-            className="flex items-center space-x-2 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-            aria-label="InstaAnalytics, ir para o início"
-          >
-            <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center" aria-hidden="true">
-              <span className="text-white font-bold text-sm">IA</span>
-            </div>
-            <span className="text-xl font-semibold text-gray-900">InstaAnalytics</span>
+          <Link href="/" aria-label="InstaAnalytics — início">
+            <Logo />
           </Link>
           
           {user ? (
             <div className="flex items-center space-x-4">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => router.push('/upgrade')}
-                className="hidden sm:flex items-center gap-2"
-              >
-                <Crown className="w-4 h-4" />
-                Upgrade
-              </Button>
               
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" className="relative h-8 w-8 rounded-full" aria-label="Abrir menu da conta">
                     <Avatar className="h-8 w-8">
-                      <AvatarFallback className="bg-blue-600 text-white text-sm">
+                      <AvatarFallback className="bg-gradient-brand text-white text-sm">
                         {getUserInitials()}
                       </AvatarFallback>
                     </Avatar>
@@ -104,19 +89,6 @@ export default function Header() {
                       </p>
                     </div>
                   </DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={() => router.push('/upgrade')}>
-                    <Crown className="mr-2 h-4 w-4" />
-                    <span>Upgrade Premium</span>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem disabled>
-                    <User className="mr-2 h-4 w-4" />
-                    <span>Perfil</span>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem disabled>
-                    <Settings className="mr-2 h-4 w-4" />
-                    <span>Configurações</span>
-                  </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem 
                     onClick={handleLogout}

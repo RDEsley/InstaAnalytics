@@ -44,3 +44,11 @@ describe('Validation Functions', () => {
     });
   });
 });
+describe('usernameSchema (regras do Instagram)', () => {
+  test.each(['a', 'x_', 'nasa', 'joao.silva', 'a'.repeat(30)])('aceita %s', (u) =>
+    expect(usernameSchema.safeParse(u).success).toBe(true)
+  );
+  test.each(['', '.abc', 'abc.', 'a..b', 'com espaço', 'ação'])('recusa %p', (u) =>
+    expect(usernameSchema.safeParse(u).success).toBe(false)
+  );
+});

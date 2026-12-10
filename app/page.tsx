@@ -1,9 +1,11 @@
 "use client"
 
-import { useState, useEffect } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import Link from 'next/link';
-import { AlertCircle, Check, CheckCircle2, Info, Search, XCircle } from 'lucide-react';
+import { AlertCircle, BarChart3, CalendarClock, Hash, History, Info, PlayCircle, RotateCcw, Trophy } from 'lucide-react';
+import { formatDistanceToNow } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
+import { toast } from 'sonner';
 
 import InstagramForm from '@/components/InstagramForm';
 import LoadingIndicator from '@/components/LoadingIndicator';
@@ -11,57 +13,92 @@ import AnalysisResults from '@/components/AnalysisResults';
 import SearchHistory from '@/components/SearchHistory';
 import Header from '@/components/Header';
 import AuthGuard from '@/components/AuthGuard';
-import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { AnalysisResult, SearchHistoryFilters, SearchHistoryEntry } from '@/lib/types';
-import { getSearchHistory, clearSearchHistory, storeFailedSearch } from '@/lib/history';
+import { getSearchHistory, clearSearchHistory } from '@/lib/history';
+import { analyzeInstagramProfile } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 import { addGuestHistoryEntry, clearGuestHistory, getGuestHistory } from '@/lib/guest';
+import { cn } from '@/lib/utils';
+import { buildDemoAnalysis } from '@/lib/demo';
+
+const FEATURES = [
+  { icon: Trophy, title: 'Ranking de posts', text: 'Todos os posts recentes ordenados do melhor para o pior.' },
+  { icon: CalendarClock, title: 'Melhor dia e horário', text: 'Quando o público mais interage com o perfil.' },
+  { icon: Hash, title: 'Hashtags e formatos', text: 'O que rende mais: Reels, carrossel ou foto.' },
+  { icon: BarChart3, title: 'Exporte os dados', text: 'Baixe o ranking em CSV ou a análise em JSON.' },
+];
 
 export default function Home() {
   const { user, isGuest } = useAuth();
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [currentUsername, setCurrentUsername] = useState<string>();
   const [startTime, setStartTime] = useState(0);
   const [analysisResult, setAnalysisResult] = useState<AnalysisResult | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ message: string; username: string } | null>(null);
   const [searchHistory, setSearchHistory] = useState<SearchHistoryEntry[]>([]);
+  const [recent, setRecent] = useState<SearchHistoryEntry[] | null>(null);
   const [totalHistoryPages, setTotalHistoryPages] = useState(1);
   const [historyFilters, setHistoryFilters] = useState<SearchHistoryFilters>({
     page: 1,
     limit: 5,
     orderBy: 'timestamp',
-    orderDirection: 'desc'
+    orderDirection: 'desc',
   });
+  const abortRef = useRef<AbortController | null>(null);
 
-  const handleAnalysisStart = () => {
+  const fetchHistory = useCallback(
+    async (filters: SearchHistoryFilters) => (isGuest ? getGuestHistory(filters) : getSearchHistory(filters)),
+    [isGuest]
+  );
+
+  const loadSearchHistory = useCallback(
+    async (filters: SearchHistoryFilters) => {
+      const [{ entries, total }, latest] = await Promise.all([
+        fetchHistory(filters),
+        fetchHistory({ page: 1, limit: 5, orderBy: 'timestamp', orderDirection: 'desc' }),
+      ]);
+      setSearchHistory(entries);
+      setTotalHistoryPages(Math.max(1, Math.ceil(total / filters.limit)));
+      setRecent(latest.entries);
+    },
+    [fetchHistory]
+  );
+
+  useEffect(() => {
+    if (user || isGuest) loadSearchHistory(historyFilters);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, isGuest]);
+
+  // Cancela uma análise em andamento se o usuário sair da página.
+  useEffect(() => () => abortRef.current?.abort(), []);
+
+  const runAnalysis = async (username: string) => {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    setCurrentUsername(username);
     setIsAnalyzing(true);
     setStartTime(Date.now());
     setError(null);
-  };
-
-  const handleAnalysisComplete = (data: AnalysisResult) => {
-    setIsAnalyzing(false);
-    setAnalysisResult(data);
-    if (isGuest) addGuestHistoryEntry(data);
-    loadSearchHistory(historyFilters);
-  };
-
-  const handleError = async (errorMessage: string, username?: string) => {
-    setIsAnalyzing(false);
-    setError(errorMessage);
     setAnalysisResult(null);
-    
-    // Store failed search in history if username is provided
-    if (username && !isGuest) {
-      await storeFailedSearch(username, errorMessage);
-      loadSearchHistory(historyFilters);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    const response = await analyzeInstagramProfile({ username }, controller.signal);
+    if (controller.signal.aborted) return;
+    setIsAnalyzing(false);
+
+    if (response.success && response.data) {
+      setAnalysisResult(response.data);
+      if (isGuest) addGuestHistoryEntry(response.data);
+      toast.success(`Análise de @${response.data.profile.username} concluída`);
+    } else {
+      setError({ message: response.message || 'Falha ao analisar o perfil.', username });
     }
-  };
-
-  const handleReset = () => {
-    setAnalysisResult(null);
-    setError(null);
+    loadSearchHistory(historyFilters);
   };
 
   const handleHistoryClick = (entry: SearchHistoryEntry) => {
@@ -69,25 +106,20 @@ export default function Home() {
       setAnalysisResult(entry.result);
       setError(null);
       window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else {
+      runAnalysis(entry.username);
     }
   };
 
   const handleClearHistory = async () => {
-    if (isGuest) clearGuestHistory();
-    const success = isGuest || (await clearSearchHistory());
-    if (success) {
+    const ok = isGuest ? (clearGuestHistory(), true) : await clearSearchHistory();
+    if (ok) {
       setSearchHistory([]);
+      setRecent([]);
       setTotalHistoryPages(1);
-    }
-  };
-
-  const loadSearchHistory = async (filters: SearchHistoryFilters) => {
-    try {
-      const { entries, total } = isGuest ? getGuestHistory(filters) : await getSearchHistory(filters);
-      setSearchHistory(entries);
-      setTotalHistoryPages(Math.ceil(total / filters.limit));
-    } catch (error) {
-      console.error('Error loading search history:', error);
+      toast.success('Histórico apagado');
+    } else {
+      toast.error('Não foi possível apagar o histórico');
     }
   };
 
@@ -96,221 +128,164 @@ export default function Home() {
     loadSearchHistory(newFilters);
   };
 
-  // Load initial search history
-  useEffect(() => {
-    if (user || isGuest) {
-      loadSearchHistory(historyFilters);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, isGuest]);
-
-  const getUserDisplayName = () => {
-    if (isGuest) return 'Visitante';
-    return user?.name?.split(' ')[0] || 'Usuário';
-  };
-
-  const recentHistory = searchHistory.slice(0, 3);
+  const firstName = isGuest ? 'visitante' : user?.name?.split(' ')[0] || '';
 
   return (
     <AuthGuard requireAuth={true} allowGuest>
-      <div className="min-h-screen relative dashboard-background">
-        {/* Background Overlay */}
-        <div className="absolute inset-0 bg-gradient-to-br from-slate-200/50 via-slate-300/50 to-slate-400/50" aria-hidden="true"></div>
-
-        {/* Content */}
+      <div className="dashboard-background relative min-h-screen">
+        <div className="bg-grid absolute inset-0" aria-hidden="true" />
         <div className="relative z-10">
           <Header />
 
-          <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-            <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-              {/* Main Content */}
-              <div className="lg:col-span-3">
+          <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+            <div className="grid grid-cols-1 gap-8 lg:grid-cols-4">
+              <section className="lg:col-span-3" aria-live="polite">
                 <AnimatePresence mode="wait">
-                  {!analysisResult ? (
-                    <motion.div
-                      key="welcome-section"
-                      initial={{ opacity: 0, y: 20 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -20 }}
-                      className="space-y-6"
-                    >
-                      {/* Busca em destaque, sobre um painel claro para o texto não depender do papel de parede */}
-                      <section
-                        aria-labelledby="welcome-title"
-                        className="rounded-2xl border border-white/60 bg-white/90 p-6 shadow-sm backdrop-blur-md sm:p-8"
-                      >
-                        <div className="mb-6 text-center">
-                          <h1 id="welcome-title" className="text-3xl font-bold text-gray-900 mb-2">
-                            Bem-vindo, {getUserDisplayName()}!
-                          </h1>
-                          <p className="text-gray-700">
-                            Digite um nome de usuário do Instagram para obter análises detalhadas e insights
-                          </p>
-                        </div>
-
-                        <InstagramForm
-                          onAnalysisStart={handleAnalysisStart}
-                          onAnalysisComplete={handleAnalysisComplete}
-                          onError={handleError}
-                        />
-
-                        {/* Error Alert */}
-                        {error && (
-                          <motion.div
-                            initial={{ opacity: 0, y: 20 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0, y: -20 }}
-                            className="mx-auto mt-6 max-w-2xl"
-                          >
-                            <Alert variant="destructive" className="bg-red-50">
-                              <AlertCircle className="h-4 w-4" />
-                              <AlertDescription className="text-red-800">{error}</AlertDescription>
-                            </Alert>
-                          </motion.div>
-                        )}
-
-                        {/* Loading Indicator */}
-                        {isAnalyzing && (
-                          <div className="mx-auto mt-6 max-w-2xl">
-                            <LoadingIndicator startTime={startTime} />
-                          </div>
-                        )}
-                      </section>
-
-                      {/* Prototype Notice */}
-                      <Alert className="border-amber-200 bg-amber-50 text-amber-900 [&>svg]:text-amber-700">
-                        <Info className="h-4 w-4" />
-                        <AlertDescription>
-                          <strong>Projeto em fase de testes.</strong> O perfil precisa ser <strong>público</strong> (não privado) para a análise funcionar. Este protótipo utiliza a versão gratuita do Apify, com tokens limitados e poucos usos por mês. A análise pode não funcionar quando os créditos estiverem esgotados.
-                        </AlertDescription>
-                      </Alert>
-
-                      {isGuest && (
-                        <Alert className="border-teal-200 bg-teal-50 text-teal-900 [&>svg]:text-teal-700">
-                          <Info className="h-4 w-4" />
-                          <AlertDescription>
-                            <strong>Você está no modo visitante.</strong> As análises ficam salvas apenas neste navegador e há um limite menor de pesquisas por hora.{' '}
-                            <Link href="/register" className="font-semibold underline underline-offset-2 hover:text-teal-950">Crie uma conta</Link> para guardar seu histórico.
-                          </AlertDescription>
-                        </Alert>
-                      )}
+                  {analysisResult ? (
+                    <motion.div key="results" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -16 }}>
+                      <AnalysisResults
+                        data={analysisResult}
+                        onReset={() => setAnalysisResult(null)}
+                        onReanalyze={runAnalysis}
+                      />
                     </motion.div>
                   ) : (
-                    <motion.div
-                      key="results-section"
-                      initial={{ opacity: 0, y: 20 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -20 }}
-                    >
-                      <AnalysisResults 
-                        data={analysisResult} 
-                        onReset={handleReset}
-                      />
+                    <motion.div key="search" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -16 }} className="space-y-6">
+                      <div className="space-y-2">
+                        <p className="text-sm font-medium text-pink-600">Olá{firstName ? `, ${firstName}` : ''} 👋</p>
+                        <h1 className="text-3xl font-bold tracking-tight text-gray-900 sm:text-4xl">
+                          Descubra o que <span className="text-gradient-brand">funciona</span> em qualquer perfil
+                        </h1>
+                        <p className="max-w-2xl text-gray-600">
+                          Digite um perfil público do Instagram e veja engajamento, ranking dos posts, melhor dia para postar e muito mais.
+                        </p>
+                      </div>
+
+                      <InstagramForm onSubmit={runAnalysis} isLoading={isAnalyzing} />
+
+                      {!isAnalyzing && (
+                        <div className="flex flex-wrap items-center gap-2 text-sm text-gray-600">
+                          <span>Sem ideia de perfil?</span>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="rounded-full bg-white/80"
+                            onClick={() => {
+                              setError(null);
+                              setAnalysisResult(buildDemoAnalysis());
+                            }}
+                          >
+                            <PlayCircle className="mr-1.5 h-4 w-4 text-pink-500" /> Ver análise de exemplo
+                          </Button>
+                          <span className="text-xs text-gray-500">(perfil fictício, não gasta créditos)</span>
+                        </div>
+                      )}
+
+                      {error && !isAnalyzing && (
+                        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
+                          <Alert variant="destructive" className="bg-white/90">
+                            <AlertCircle className="h-4 w-4" />
+                            <AlertTitle>Não foi possível analisar @{error.username}</AlertTitle>
+                            <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+                              <span>{error.message}</span>
+                              <Button size="sm" variant="outline" onClick={() => runAnalysis(error.username)}>
+                                <RotateCcw className="mr-1.5 h-3.5 w-3.5" /> Tentar de novo
+                              </Button>
+                            </AlertDescription>
+                          </Alert>
+                        </motion.div>
+                      )}
+
+                      {isAnalyzing ? (
+                        <LoadingIndicator startTime={startTime} username={currentUsername} />
+                      ) : (
+                        <>
+                          <div className="grid gap-4 sm:grid-cols-2">
+                            {FEATURES.map(({ icon: Icon, title, text }) => (
+                              <div key={title} className="glass-card flex gap-3 rounded-2xl border p-4">
+                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-pink-100 to-violet-100">
+                                  <Icon className="h-5 w-5 text-pink-600" aria-hidden="true" />
+                                </div>
+                                <div>
+                                  <p className="font-semibold text-gray-900">{title}</p>
+                                  <p className="text-sm text-gray-600">{text}</p>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+
+                          <Alert className="border-amber-200 bg-amber-50/90 text-amber-900 [&>svg]:text-amber-600">
+                            <Info className="h-4 w-4" />
+                            <AlertDescription className="text-sm">
+                              Só perfis <strong>públicos</strong> podem ser analisados. Os dados vêm do Apify no plano gratuito,
+                              então a coleta pode falhar quando os créditos do mês acabam.
+                              {isGuest && (
+                                <>
+                                  {' '}No <strong>modo visitante</strong> são 3 análises por hora e o histórico fica só neste navegador.{' '}
+                                  <a href="/register" className="font-semibold underline underline-offset-2">Crie uma conta</a> para salvar tudo.
+                                </>
+                              )}
+                            </AlertDescription>
+                          </Alert>
+                        </>
+                      )}
                     </motion.div>
                   )}
                 </AnimatePresence>
-              </div>
+              </section>
 
-              {/* Sidebar */}
-              <aside className="lg:col-span-1 space-y-6" aria-label="Histórico recente e planos">
-                {/* Search History */}
-                <Card className="bg-white/90 backdrop-blur-sm">
-                  <CardHeader>
-                    <CardTitle className="text-lg">Histórico de Pesquisas</CardTitle>
+              <aside className="space-y-6 lg:col-span-1">
+                <Card className="glass-card rounded-2xl lg:sticky lg:top-24">
+                  <CardHeader className="pb-3">
+                    <CardTitle className="flex items-center gap-2 text-base">
+                      <History className="h-4 w-4 text-pink-500" /> Pesquisas recentes
+                    </CardTitle>
                   </CardHeader>
                   <CardContent>
-                    {recentHistory.length > 0 ? (
-                      <div className="space-y-3">
-                        <ul className="space-y-3">
-                          {recentHistory.map((entry) => {
-                            const ok = entry.status === 'success';
-                            return (
-                              <li key={entry.id}>
-                                <button
-                                  type="button"
-                                  onClick={() => handleHistoryClick(entry)}
-                                  disabled={!ok}
-                                  className="flex w-full items-center justify-between rounded-lg bg-gray-50 p-3 text-left transition-colors hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed"
-                                  aria-label={`@${entry.username}, ${ok ? 'abrir análise' : 'análise com erro'}`}
-                                >
-                                  <span>
-                                    <span className="block font-medium text-sm text-gray-900">@{entry.username}</span>
-                                    <span className="block text-xs text-gray-600">
-                                      {new Date(entry.timestamp).toLocaleDateString('pt-BR')}
-                                    </span>
-                                  </span>
-                                  {ok ? (
-                                    <CheckCircle2 className="h-4 w-4 text-green-700" aria-hidden="true" />
-                                  ) : (
-                                    <XCircle className="h-4 w-4 text-red-700" aria-hidden="true" />
-                                  )}
-                                </button>
-                              </li>
-                            );
-                          })}
-                        </ul>
-                        {searchHistory.length > 3 && (
-                          <a
-                            href="#historico"
-                            className="block text-center text-sm font-medium text-blue-700 underline-offset-2 hover:underline"
-                          >
-                            Ver histórico completo
-                          </a>
-                        )}
+                    {recent === null ? (
+                      <div className="space-y-2" aria-hidden="true">
+                        {Array.from({ length: 3 }).map((_, i) => (
+                          <div key={i} className="shimmer h-12 rounded-lg" />
+                        ))}
                       </div>
+                    ) : recent.length > 0 ? (
+                      <ul className="space-y-1">
+                        {recent.map((entry) => (
+                          <li key={entry.id}>
+                            <button
+                              type="button"
+                              onClick={() => handleHistoryClick(entry)}
+                              disabled={isAnalyzing}
+                              className="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left transition hover:bg-violet-50 disabled:opacity-50"
+                              title={entry.status === 'success' ? 'Abrir análise' : 'Tentar de novo'}
+                            >
+                              <span className="min-w-0">
+                                <span className="block truncate text-sm font-medium">@{entry.username}</span>
+                                <span className="block text-xs text-gray-500">
+                                  {formatDistanceToNow(new Date(entry.timestamp), { locale: ptBR, addSuffix: true })}
+                                </span>
+                              </span>
+                              <span
+                                className={cn('h-2 w-2 shrink-0 rounded-full', entry.status === 'success' ? 'bg-emerald-500' : 'bg-red-500')}
+                                aria-label={entry.status === 'success' ? 'Sucesso' : 'Falhou'}
+                              />
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
                     ) : (
-                      <div className="text-center py-8">
-                        <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-3" aria-hidden="true">
-                          <Search className="h-5 w-5 text-gray-500" />
-                        </div>
-                        <p className="text-sm font-medium text-gray-900 mb-1">Nenhum histórico ainda</p>
-                        <p className="text-xs text-gray-600">
-                          Pesquise por perfis do Instagram para vê-los aqui
-                        </p>
-                      </div>
+                      <p className="py-6 text-center text-sm text-gray-500">
+                        Suas análises aparecem aqui.
+                      </p>
                     )}
-                  </CardContent>
-                </Card>
-
-                {/* Premium Features */}
-                <Card className="bg-white/90 backdrop-blur-sm">
-                  <CardHeader>
-                    <CardTitle className="text-lg">Recursos Premium</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <ul className="space-y-3">
-                      {[
-                        'Análise avançada de sentimentos',
-                        'Comparação de concorrentes',
-                        'Rastreamento de performance de posts',
-                        'Insights de audiência',
-                        'Efetividade de hashtags'
-                      ].map((feature) => (
-                        <li key={feature} className="flex items-start gap-2">
-                          <Check className="mt-0.5 w-4 h-4 shrink-0 text-green-700" aria-hidden="true" />
-                          <span className="text-sm text-gray-700">{feature}</span>
-                        </li>
-                      ))}
-                    </ul>
-                    <Button asChild className="w-full">
-                      <Link href={isGuest ? '/register' : '/upgrade'}>
-                        {isGuest ? 'Criar conta gratuita' : 'Upgrade para Premium'}
-                      </Link>
-                    </Button>
                   </CardContent>
                 </Card>
               </aside>
             </div>
 
-            {/* Full Search History Section */}
             {searchHistory.length > 0 && (
-              <section id="historico" aria-labelledby="historico-title" className="mt-12 scroll-mt-6">
-                <h2
-                  id="historico-title"
-                  className="mb-6 inline-block rounded-xl bg-white/90 px-4 py-2 text-2xl font-bold text-gray-900 backdrop-blur-sm"
-                >
-                  Histórico Completo de Pesquisas
-                </h2>
+              <section className="mt-12">
+                <h2 className="mb-6 text-2xl font-bold tracking-tight text-gray-900">Histórico completo</h2>
                 <SearchHistory
                   entries={searchHistory}
                   filters={historyFilters}
@@ -322,6 +297,13 @@ export default function Home() {
               </section>
             )}
           </main>
+
+          <footer className="mx-auto max-w-7xl px-4 pb-8 pt-4 text-center text-xs text-gray-500 sm:px-6 lg:px-8">
+            Projeto open source, sem vínculo com o Instagram ou a Meta.{' '}
+            <a href="https://github.com/RDEsley/InstaAnalytics" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-gray-700">
+              Código no GitHub
+            </a>
+          </footer>
         </div>
       </div>
     </AuthGuard>

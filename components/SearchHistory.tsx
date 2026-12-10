@@ -92,7 +92,7 @@ export default function SearchHistory({
   return (
     <div className="space-y-6">
       {/* Filters */}
-      <Card className="bg-white/90 backdrop-blur-sm">
+      <Card className="glass-card rounded-2xl">
         <CardHeader>
           <div className="flex items-center justify-between">
             <CardTitle className="text-lg flex items-center gap-2">
@@ -195,7 +195,7 @@ export default function SearchHistory({
       {/* Results */}
       <div className="space-y-4">
         {entries.length === 0 ? (
-          <Card className="bg-white/90 backdrop-blur-sm">
+          <Card className="glass-card rounded-2xl">
             <CardContent className="text-center py-12">
               <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
                 <Search className="w-8 h-8 text-gray-500" aria-hidden="true" />

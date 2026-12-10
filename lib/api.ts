@@ -1,60 +1,33 @@
 import { ApiResponse, FormData } from './types';
 
-// Function to call our internal API endpoint
-export const analyzeInstagramProfile = async (data: FormData): Promise<ApiResponse> => {
+// Chama a API interna de análise. Nunca lança: devolve sempre um ApiResponse.
+export const analyzeInstagramProfile = async (data: FormData, signal?: AbortSignal): Promise<ApiResponse> => {
   try {
     const response = await fetch('/api/analyze', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
       body: JSON.stringify(data),
+      signal,
     });
-    
-    // Check for HTTP errors
-    if (!response.ok) {
-      // Try to parse error message from response
-      try {
-        const errorData = await response.json();
-        return {
-          success: false,
-          error: errorData.error || 'Failed to analyze profile',
-          message: errorData.message || `HTTP error: ${response.status}`,
-        };
-      } catch (e) {
-        // If error response can't be parsed as JSON
-        return {
-          success: false,
-          error: 'Failed to analyze profile',
-          message: `HTTP error: ${response.status}`,
-        };
-      }
+
+    const body = await response.json().catch(() => null);
+    if (!response.ok || !body) {
+      return {
+        success: false,
+        error: body?.error || 'Falha na análise',
+        message: body?.message || `O servidor respondeu com erro (${response.status}). Tente novamente.`,
+      };
     }
-    
-    // Parse successful response
-    const result = await response.json();
-    return result;
+    return body as ApiResponse;
   } catch (error) {
-    console.error('Error in analyzeInstagramProfile:', error);
+    if ((error as Error)?.name === 'AbortError') {
+      return { success: false, error: 'Cancelado', message: 'A análise foi cancelada.' };
+    }
     return {
       success: false,
-      error: 'Network error',
-      message: 'Failed to connect to the server. Please check your internet connection and try again.',
+      error: 'Erro de rede',
+      message: 'Não foi possível conectar ao servidor. Verifique sua internet e tente novamente.',
     };
   }
-};
-
-// Function to get estimated analysis progress
-export const getAnalysisProgress = (startTime: number, maxWaitTime: number = 30000): number => {
-  const elapsed = Date.now() - startTime;
-  // Calculate percentage with some randomness to make it feel more natural
-  let percentage = Math.min(100, Math.floor((elapsed / maxWaitTime) * 100));
-  
-  // Add some randomness to progress
-  if (percentage < 95) {
-    const jitter = Math.floor(Math.random() * 5);
-    percentage = Math.min(95, percentage + jitter);
-  }
-  
-  return percentage;
 };

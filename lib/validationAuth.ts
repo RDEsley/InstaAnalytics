@@ -9,7 +9,8 @@ export const registerSchema = z.object({
     .email('Email inválido')
     .min(1, 'Email é obrigatório'),
   password: z.string()
-    .min(6, 'Senha deve ter pelo menos 6 caracteres')
+    .min(8, 'Senha deve ter pelo menos 8 caracteres')
+    .max(128, 'Senha muito longa')
     .max(100, 'Senha deve ter no máximo 100 caracteres'),
   confirmPassword: z.string()
     .min(1, 'Confirmação de senha é obrigatória'),

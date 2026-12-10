@@ -18,21 +18,6 @@ export const getSearchHistory = async (
   }
 };
 
-export const storeFailedSearch = async (username: string, errorMessage: string): Promise<boolean> => {
-  try {
-    const response = await fetch('/api/history', {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, errorMessage }),
-    });
-    return response.ok;
-  } catch (error) {
-    console.error('Erro ao salvar busca com falha:', error);
-    return false;
-  }
-};
-
 export const clearSearchHistory = async (): Promise<boolean> => {
   try {
     const response = await fetch('/api/history', { method: 'DELETE', credentials: 'same-origin' });

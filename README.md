@@ -1,82 +1,94 @@
 <div align="center">
 
-<img src="https://unblast.com/wp-content/uploads/2025/07/instagram-logo-colored.jpg" width="100" alt="Instagram Logo"/>
+<img src="app/icon.png" width="84" alt="InstaAnalytics" />
 
-# 📊 InstaAnalytics
+# InstaAnalytics
 
-**Plataforma robusta para análises detalhadas de perfis do Instagram — ideal para influenciadores, profissionais de marketing e empresas.**
+**Descubra o que funciona em qualquer perfil público do Instagram.**
+Engajamento, ranking dos posts do melhor para o pior, melhor dia e horário para postar, hashtags e formatos que mais engajam.
 
-[![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](https://reactjs.org/)
-[![Next.js](https://img.shields.io/badge/Next.js-000000?style=for-the-badge&logo=next.js&logoColor=white)](https://nextjs.org/)
+[![Next.js](https://img.shields.io/badge/Next.js_15-000000?style=for-the-badge&logo=next.js&logoColor=white)](https://nextjs.org/)
+[![React](https://img.shields.io/badge/React_19-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Neon](https://img.shields.io/badge/Neon_Postgres-00E599?style=for-the-badge&logo=postgresql&logoColor=black)](https://neon.com/)
-[![TailwindCSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
+[![Tailwind](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
+[![CI](https://github.com/RDEsley/InstaAnalytics/actions/workflows/ci.yml/badge.svg)](https://github.com/RDEsley/InstaAnalytics/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)](LICENSE)
-[![Status](https://img.shields.io/badge/Status-Em_Desenvolvimento-FFA500?style=for-the-badge)]()
+
+<img src="docs/screenshots/ranking.png" width="860" alt="Ranking de posts do melhor para o pior" />
 
 </div>
 
 ---
 
-## 📌 Sobre o Projeto
+## ✨ O que ele faz
 
-O **InstaAnalytics** é uma plataforma robusta desenvolvida para fornecer análises detalhadas de perfis do Instagram. Ideal para influenciadores, profissionais de marketing e empresas que buscam insights profundos sobre engajamento, crescimento e comportamento de audiência, utilizando **Next.js**, **TypeScript**, **Postgres (Neon)** e **Better Auth**.
-
-> 🎯 Foco em análise de dados, dashboards interativos, autenticação e visualização de métricas.
-
----
-
-## ✨ Funcionalidades
-
-| Recurso | Descrição |
-|---|---|
-| 📈 **Análise de perfil** | Coleta dados do Instagram via Apify e gera métricas de engajamento |
-| 🏆 **Melhores posts** | Destaques por **mais curtidas**, **mais comentários** e **engajamento total** (curtidas + comentários) |
-| 🕘 **Histórico funcional** | Salva buscas por usuário no Postgres (`search_history`) e permite limpar/filtrar |
-| 💾 **Persistência/Cache** | Armazena `profiles`, `posts` e `engagement_metrics` no Postgres (Neon) |
-| 📊 **Visualização de Dados** | Gráficos interativos com Recharts |
-| 👤 **Modo visitante** | Botão "Entrar como visitante" no login: usa o painel sem cadastro, com histórico só no navegador e limite de 3 análises por hora |
-| 🔐 **Segurança** | Autenticação com Better Auth (cookie de sessão), banco acessado só pelo servidor, API restrita ao próprio site com sessão verificada e limite por usuário/visitante |
-| 🧪 **Testes** | Jest (unitários) e Cypress (e2e) |
-
----
-
-## 🛠️ Tecnologias & Ferramentas
+| | Recurso | Descrição |
+|---|---|---|
+| 🏆 | **Ranking de posts** | Todos os posts recentes ordenados do melhor para o pior por engajamento, curtidas, comentários ou data, com a variação de cada um em relação à média do perfil |
+| 📈 | **Engajamento** | Taxa de engajamento com avaliação ajustada ao tamanho do perfil, médias por post e evolução ao longo do tempo |
+| 📅 | **Melhor dia e horário** | Engajamento médio por dia da semana e o horário com melhores resultados |
+| #️⃣ | **Hashtags e formatos** | Hashtags mais usadas com o engajamento médio de cada uma; Reels × carrossel × foto |
+| 💡 | **Recomendações** | Dicas geradas a partir dos dados (dia, horário, formato, consistência de publicação) |
+| ⬇️ | **Exportação** | Ranking em CSV (abre direto no Excel) e análise completa em JSON |
+| 🕘 | **Histórico** | Salvo no Postgres por usuário, com busca, filtros e paginação; abrir uma análise antiga não gasta créditos |
+| 👤 | **Modo visitante** | Use sem cadastro: histórico só no navegador e limite de 3 análises por hora |
+| 🎬 | **Análise de exemplo** | Perfil fictício para conhecer o painel sem gastar créditos do Apify |
+| ⚡ | **Carregamento skeleton** | Telas "fantasma" no formato do conteúdo final e progresso por etapas durante a coleta |
 
 <div align="center">
-
-| Tecnologia | Descrição |
-|---|---|
-| ⚛️ React | Biblioteca para interface |
-| ▲ Next.js 15 | Framework full-stack |
-| 📘 TypeScript | Tipagem estática |
-| 🐘 Neon | PostgreSQL serverless (plano gratuito, sem pausa por inatividade) |
-| 🔐 Better Auth | Autenticação email/senha dentro do próprio app |
-| 🎨 Tailwind CSS | Estilização e design responsivo |
-| 📊 Recharts | Gráficos interativos |
-| 🧩 Radix UI | Componentes acessíveis |
-| 🎭 Framer Motion | Animações |
-| 📋 React Hook Form + Zod | Formulários e validação |
-
+<img src="docs/screenshots/insights.png" width="49%" alt="Insights" />
+<img src="docs/screenshots/login.png" width="49%" alt="Login" />
 </div>
 
 ---
 
-## 🚀 Como Executar
+## 🏗️ Como funciona
 
-### Pré-requisitos
+```
+Navegador ──POST /api/analyze──▶ Next.js (API Route)
+                                   ├─ valida sessão (Better Auth) e limite de uso
+                                   ├─ valida o @ com Zod
+                                   ├─ roda o actor instagram-profile-scraper no Apify
+                                   ├─ normaliza os dados (lib/processApify.ts)
+                                   └─ grava perfil, posts, métricas e histórico no Postgres (Neon)
+Navegador ◀── JSON ──┘
+   └─ lib/analytics.ts calcula ranking, dias/horários, hashtags e formatos
+      (no navegador, então análises antigas do histórico também ganham os insights novos)
 
-Antes de começar, certifique-se de ter instalado:
+Imagens do Instagram ──▶ /api/image (proxy com allowlist do CDN da Meta)
+```
 
-- ✅ [Node.js](https://nodejs.org/) (v22+)
-- ✅ npm ou Yarn
-- ✅ Banco Postgres no [Neon](https://neon.com) (plano Free)
-- ✅ Token do Apify (para a análise)
+| Pasta | Conteúdo |
+|---|---|
+| `app/` | Páginas (App Router): painel, login e cadastro |
+| `pages/api/` | `analyze`, `history`, `image` (proxy) |
+| `components/` | Painel de resultados, skeletons, formulário, histórico |
+| `lib/analytics.ts` | Cálculos puros e testados: ranking, frequência, hashtags, formatos |
+| `lib/processApify.ts` | Normalização da resposta do Apify |
+| `lib/repository.ts` | Acesso ao Postgres (só servidor) |
+| `db/schema.sql` | Schema (Better Auth + app) |
 
-### Requisitos importantes
+---
 
-- **O perfil do Instagram precisa ser público** (não privado) para a análise funcionar.
-- A análise depende do **Apify**. Se o token estiver inválido/sem créditos, a análise pode falhar.
+## 🔐 Segurança
+
+- Sessão por cookie httpOnly (Better Auth); o banco só é acessado pelo servidor.
+- APIs aceitam apenas a própria origem; histórico sempre filtrado pelo `user_id` da sessão.
+- SQL 100% parametrizado; ordenação vem de lista fixa.
+- Limites de uso por usuário/visitante na análise e no login/cadastro (anti força bruta).
+- Proxy de imagens com allowlist (`*.cdninstagram.com`, `*.fbcdn.net`), só HTTPS, sem redirecionamentos, tamanho máximo e timeout (evita SSRF).
+- CSV exportado protegido contra *CSV injection* (legendas são texto de terceiros).
+- Cabeçalhos: CSP, HSTS, `X-Frame-Options`, `nosniff`, `Referrer-Policy`, COOP.
+
+Encontrou uma falha? Veja [SECURITY.md](SECURITY.md).
+
+---
+
+## 🚀 Como executar
+
+**Pré-requisitos:** Node.js 22+, um banco Postgres no [Neon](https://neon.com) (plano Free) e um token do [Apify](https://apify.com).
+Só perfis **públicos** podem ser analisados, e a coleta depende dos créditos do Apify.
 
 ### Passo a Passo
 
@@ -89,7 +101,6 @@ cd InstaAnalytics
 
 # 3. Instale as dependências
 npm install
-# ou: yarn install
 
 # 4. Configure as variáveis de ambiente
 cp .env.example .env.local
@@ -100,7 +111,6 @@ npm run db:setup
 
 # 6. Inicie o servidor de desenvolvimento
 npm run dev
-# ou: yarn dev
 ```
 
 Acesse: **http://localhost:3000**
@@ -122,62 +132,37 @@ aceitando esse formato. Contas novas usam o scrypt padrão do Better Auth.
 
 ---
 
-## 📂 Estrutura do Projeto
+## 🧪 Testes
 
-```
-InstaAnalytics/
-├── app/                # App Router (Next.js 15)
-├── components/         # Componentes React
-├── hooks/              # Custom hooks
-├── lib/                # Utilitários e configurações
-├── pages/              # Páginas (se houver)
-├── cypress/e2e/        # Testes E2E
-├── db/schema.sql       # Schema do banco (Better Auth + app)
-├── scripts/            # db:setup
-├── next.config.js
-├── tailwind.config.ts
-├── package.json
-└── README.md
+```bash
+npm test          # Jest: analytics, validação, segurança (proxy/CSV), modo visitante
+npm run lint
+npm run test:e2e  # Cypress
 ```
 
 ---
 
-## 🧠 Roadmap de Evolução
+## 🧭 Roadmap
 
-- [ ] Implementar análise profunda de hashtags
-- [ ] Suporte para gerenciamento de múltiplos perfis
-- [ ] Integração com APIs de outras redes sociais
-- [ ] Sistema de notificações Push e E-mail
-
----
-
-## 📖 Aprendizados
-
-Durante o desenvolvimento deste projeto, foram praticados e aprofundados:
-
-- ▲ Arquitetura e **App Router** do Next.js
-- 📊 Criação de **dashboards** e visualização de dados com Recharts
-- 🐘 **Postgres** serverless (Neon) e autenticação com **Better Auth**
-- 🎨 Componentes com **Radix UI** e **Tailwind CSS**
-- 📋 Formulários com **React Hook Form** e validação **Zod**
-- 🧪 Testes com **Jest** e **Cypress**
-- 📘 Boas práticas em **TypeScript**
+- [ ] Comparar dois perfis lado a lado
+- [ ] Acompanhar a evolução de um perfil ao longo do tempo (snapshots agendados)
+- [ ] Recuperação de senha por e-mail
+- [ ] Rate limit compartilhado entre instâncias (Redis/Upstash)
+- [ ] Tema escuro
 
 ---
 
 ## 🤝 Contribuindo
 
-1. Faça um **Fork** do projeto
-2. Crie sua **Branch** (`git checkout -b feature/minha-feature`)
-3. **Commit** suas mudanças (`git commit -m 'feat: nova funcionalidade'`)
-4. **Push** para a Branch (`git push origin feature/minha-feature`)
-5. Abra um **Pull Request**
+Contribuições são bem-vindas! Leia o [CONTRIBUTING.md](CONTRIBUTING.md).
 
----
+## ⚖️ Aviso
+
+Projeto educacional e open source, **sem vínculo com o Instagram ou a Meta**. Analisa apenas dados públicos. Respeite os Termos de Uso das plataformas e a LGPD.
 
 ## 🪪 Licença
 
-Este projeto está sob a licença **MIT**. Veja o arquivo [LICENSE](LICENSE) para mais detalhes.
+[MIT](LICENSE)
 
 ---
 

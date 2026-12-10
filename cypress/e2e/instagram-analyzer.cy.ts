@@ -27,3 +27,14 @@ describe('InstaAnalytics', () => {
     cy.get('button[type="submit"]').should('be.visible');
   });
 });
+
+describe('Modo visitante + análise de exemplo', () => {
+  it('abre o painel e mostra o ranking do melhor para o pior', () => {
+    cy.visit('/', { onBeforeLoad: (win) => win.localStorage.setItem('ia_guest_mode', '1') });
+    cy.contains('Ver análise de exemplo', { timeout: 15000 }).click();
+    cy.contains('@cafe.exemplo').should('be.visible');
+    cy.contains('Ranking de posts').click();
+    cy.contains('Ranking: do melhor para o pior').should('be.visible');
+    cy.get('ol li').first().should('contain', '1');
+  });
+});

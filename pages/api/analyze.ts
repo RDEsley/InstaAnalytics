@@ -3,7 +3,7 @@ import { NextApiRequest, NextApiResponse } from 'next';
 import { ApiResponse } from '@/lib/types';
 import { apiRequestSchema, sanitizeUsername } from '@/lib/validation';
 import { rateLimit } from '@/lib/rateLimit';
-import { storeAnalysisResults } from '@/lib/repository';
+import { storeAnalysisResults, storeFailedSearch } from '@/lib/repository';
 import { getSessionUserId } from '@/lib/session';
 import { startApifyRun, waitForApifyRun, processApifyData } from '@/lib/apify';
 
@@ -40,9 +40,14 @@ export default async function handler(
     });
   }
 
+  res.setHeader('Cache-Control', 'no-store');
+
+  // Com cookie de sessão válido: usuário logado. Sem sessão: modo visitante.
+  let userId: string | null = null;
+  let username: string | null = null;
+
   try {
-    // Com cookie de sessão válido: usuário logado. Sem sessão: modo visitante.
-    const userId = await getSessionUserId(req);
+    userId = await getSessionUserId(req);
 
     if (rateLimit(req, res, userId ? 'user' : 'guest', userId ?? undefined)) {
       return;
@@ -57,11 +62,15 @@ export default async function handler(
       });
     }
     
-    const username = sanitizeUsername(validationResult.data.username);
+    username = sanitizeUsername(validationResult.data.username);
     
     const run = await startApifyRun(username);
     const apifyData = await waitForApifyRun(run.id);
     const analysisResult = processApifyData(apifyData);
+
+    if (analysisResult.profile.isPrivate && analysisResult.posts.length === 0) {
+      throw new Error('Perfil não encontrado: perfil privado');
+    }
     
     // Visitantes não gravam nada no banco; o histórico deles fica no navegador.
     if (userId) {
@@ -74,13 +83,16 @@ export default async function handler(
       message: 'Análise do perfil concluída com sucesso.',
     });
   } catch (error: any) {
-    console.error('→ Erro na API de análise:', error);
+    console.error('→ Erro na API de análise:', error?.message ?? error);
     
     let errorMessage = 'Ocorreu um erro inesperado durante a análise.';
     let statusCode = 500;
     const errorMsg = String(error?.message ?? '').toLowerCase();
 
-    if (errorMsg.includes('perfil não encontrado')) {
+    if (errorMsg.includes('perfil privado')) {
+      errorMessage = 'Este perfil é privado. Só é possível analisar perfis públicos.';
+      statusCode = 404;
+    } else if (errorMsg.includes('perfil não encontrado')) {
       errorMessage = 'Perfil não encontrado ou é privado. Por favor, verifique o nome de usuário.';
       statusCode = 404;
     } else if (errorMsg.includes('falhou no apify')) {
@@ -101,6 +113,11 @@ export default async function handler(
       statusCode = 503;
     }
     
+    // A falha entra no histórico do usuário (só depois de validar o nome).
+    if (userId && username) {
+      await storeFailedSearch(userId, username, errorMessage);
+    }
+
     return res.status(statusCode).json({
       success: false,
       error: 'Erro na Análise',
