@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
-import { Loader2 } from 'lucide-react';
+import AppShellSkeleton from '@/components/AppShellSkeleton';
 
 interface AuthGuardProps {
   children: React.ReactNode;
@@ -28,14 +28,7 @@ export default function AuthGuard({ children, requireAuth = true, allowGuest = f
   }, [user, isGuest, hasAccess, loading, requireAuth, router]);
 
   if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="flex items-center space-x-2">
-          <Loader2 className="h-6 w-6 animate-spin" />
-          <span>Carregando...</span>
-        </div>
-      </div>
-    );
+    return requireAuth ? <AppShellSkeleton /> : <div className="auth-background min-h-screen" aria-busy="true" />;
   }
 
   if (requireAuth && !hasAccess) {

@@ -20,10 +20,14 @@ export interface InstagramPost {
   mediaType: string;
   mediaUrl?: string;
   locationName?: string;
+  /** true quando o autor ocultou as curtidas (o Instagram devolve -1). */
+  likesHidden?: boolean;
+  videoViewCount?: number;
 }
 
 export interface EngagementMetrics {
   engagementRate: number;
+  /** Posts por semana no período coberto pelos posts analisados. */
   postingFrequency: number;
   averageLikes: number;
   averageComments: number;

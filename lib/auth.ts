@@ -25,7 +25,8 @@ export const auth = betterAuth({
   trustedOrigins,
   emailAndPassword: {
     enabled: true,
-    minPasswordLength: 6,
+    minPasswordLength: 8,
+    maxPasswordLength: 128,
     autoSignIn: false,
     password: {
       hash: hashPassword,
@@ -33,6 +34,16 @@ export const auth = betterAuth({
       // Elas continuam funcionando; contas novas usam o scrypt padrão.
       verify: async ({ hash, password }) =>
         /^\$2[aby]\$/.test(hash) ? bcrypt.compare(password, hash) : verifyPassword({ hash, password }),
+    },
+  },
+  // Limita tentativas de login/cadastro (força bruta). Em memória por instância.
+  rateLimit: {
+    enabled: true,
+    window: 60,
+    max: 100,
+    customRules: {
+      '/sign-in/email': { window: 60, max: 5 },
+      '/sign-up/email': { window: 60 * 10, max: 3 },
     },
   },
   plugins: [nextCookies()],

@@ -1,9 +1,9 @@
 // pages/api/history.ts
-// Histórico de buscas do usuário logado: GET lista, POST registra falha, DELETE limpa.
+// Histórico de buscas do usuário logado: GET lista, DELETE limpa. Falhas são gravadas pelo próprio /api/analyze.
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { z } from 'zod';
 import { getSessionUserId } from '@/lib/session';
-import { clearSearchHistory, getSearchHistory, storeFailedSearch } from '@/lib/repository';
+import { clearSearchHistory, getSearchHistory } from '@/lib/repository';
 
 const filtersSchema = z.object({
   username: z.string().max(100).optional(),
@@ -12,11 +12,6 @@ const filtersSchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(5),
   orderBy: z.enum(['timestamp', 'username']).default('timestamp'),
   orderDirection: z.enum(['asc', 'desc']).default('desc'),
-});
-
-const failedSearchSchema = z.object({
-  username: z.string().min(1).max(100),
-  errorMessage: z.string().max(1000),
 });
 
 const isSameOrigin = (req: NextApiRequest): boolean => {
@@ -34,6 +29,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(403).json({ error: 'Origem não permitida' });
   }
 
+  res.setHeader('Cache-Control', 'private, no-store');
   const userId = await getSessionUserId(req);
   if (!userId) {
     return res.status(401).json({ error: 'Não autenticado' });
@@ -49,21 +45,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return res.status(200).json(data);
     }
 
-    if (req.method === 'POST') {
-      const parsed = failedSearchSchema.safeParse(req.body);
-      if (!parsed.success) {
-        return res.status(400).json({ error: 'Dados inválidos' });
-      }
-      const ok = await storeFailedSearch(userId, parsed.data.username, parsed.data.errorMessage);
-      return res.status(ok ? 201 : 500).json({ success: ok });
-    }
-
     if (req.method === 'DELETE') {
       const ok = await clearSearchHistory(userId);
       return res.status(ok ? 200 : 500).json({ success: ok });
     }
 
-    res.setHeader('Allow', 'GET, POST, DELETE');
+    res.setHeader('Allow', 'GET, DELETE');
     return res.status(405).json({ error: 'Método não permitido' });
   } catch (error) {
     console.error('→ Erro na API de histórico:', error);

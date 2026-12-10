@@ -1,10 +1,14 @@
 import { z } from 'zod';
 
 // Instagram username validation schema
+// Regras do Instagram: 1 a 30 caracteres, letras, números, "_" e ".",
+// sem começar/terminar com ponto e sem pontos seguidos.
 export const usernameSchema = z.string()
+  .trim()
+  .min(1, 'Digite um nome de usuário')
   .regex(
-    /^@?[\w](?!.*?\.{2})[\w.]{1,28}[\w]$/,
-    'Formato de usuário do Instagram inválido'
+    /^@?(?!\.)(?!.*\.\.)[A-Za-z0-9_.]{1,30}(?<!\.)$/,
+    'Nome de usuário inválido: use letras, números, "_" e "." (até 30 caracteres)'
   )
   .transform(value => {
     // Remove @ symbol if present
